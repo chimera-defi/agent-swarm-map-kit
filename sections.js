@@ -10,13 +10,11 @@ function initSections() {
     const sec = $(id); if (sec) sec.hidden = true;
     document.querySelectorAll('.asm-toc a[href="#' + id + '"]').forEach((a) => { const li = a.closest("li"); if (li) li.hidden = true; });
   }
-  const data = window.REPLAY, plate = $("replay-peek");
+  const data = window.REPLAY;
   if (data && data.days.length) {
     window.drawProviders();
-    if (plate) window.mountReplay(plate, { compact: true });
     window.mountReplay($("replay-mount"));
   } else {
-    if (plate) plate.parentNode.hidden = true;
     hideSection("replay");
   }
   if (data && data.days.length && data.links.length && window.mountMycelium) {
@@ -37,8 +35,8 @@ function initSections() {
   function target(hash) {
     const d = named(hash);
     if (d) return { box: d, at: d };
-    const map = /^#(team|job|kind|repo)(\.|$)/.test(hash) && document.querySelector("#who .asm-stage");
-    return map ? { box: $("who"), at: map } : null;
+    const map = /^#(team|job|kind|repo)(\.|$)/.test(hash) && document.querySelector(".asm-stage");
+    return map ? { at: map } : null;
   }
   // Work and replay mount above later sections and move them. The place is held until the reader takes over.
   let held = null;
@@ -48,7 +46,7 @@ function initSections() {
   function go(hash) {
     const t = target(hash);
     if (!t) return;
-    t.box.open = true;
+    if (t.box) t.box.open = true;
     held = t.at;
     hold();
   }
