@@ -1,0 +1,36 @@
+# Copy to swarmmap.toml (git-ignored) and edit. Absent file = built-in defaults.
+
+project_folders = []  # e.g. ["~/src"]
+events = []  # [{day = "2024-01-03", label = "Release"}]
+# Override the midpoint or supply both ranges.
+# split_date = "2024-01-03"
+# windows = [
+#   {key="before", label="Early", first="2024-01-01", last="2024-01-02"},
+#   {key="after", label="Late", first="2024-01-03", last="2024-01-04"},
+# ]
+
+[sources]
+claude_projects = "~/.claude/projects"   # required source
+codex_sessions = ""                      # optional, e.g. "~/.codex/sessions"
+session_list = ""                       # optional "crss" if installed, for live session names
+bus_db = ""                              # optional message-bus sqlite file
+queue_dir = ""                           # optional job-queue folder
+
+# Teams: first match wins. key is a short id, label is shown, match is a regex
+# tested on the lead session's name, then on its folder (lowercase).
+[[teams]]
+key = "example-web"
+label = "Website work"
+match = "web|site"
+
+# Own words and regexes masked in every output, including the default private output.
+[private]
+words = []
+regexes = []
+
+# Repository names that may appear in the public copy.
+[publish]
+repos = []
+
+[parties]
+you = "You"

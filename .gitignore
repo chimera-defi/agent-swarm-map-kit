@@ -1,0 +1,7 @@
+__pycache__/
+.cache/
+shots/
+
+out/
+swarmmap.toml
+.venv/

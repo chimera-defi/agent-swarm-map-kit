@@ -1,0 +1,102 @@
+import os
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+
+def test_private_build(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+    folder = tmp_path / "logs" / "hidden-orchard"
+    folder.mkdir(parents=True)
+    records = [dict(type=role, timestamp=f"2023-02-0{i}T12:00:00Z", cwd="/tmp/hidden-orchard",
+                    sessionId="secret-session", uuid=str(i), message=dict(role=role, content="hidden dialogue"))
+               for i, role in enumerate(["user", "assistant"], 1)]
+    (folder / "secret-session.jsonl").write_text("\n".join(map(json.dumps, records)))
+    def run(*args):
+        return subprocess.run([sys.executable, cli, *args], cwd=tmp_path, text=True, capture_output=True)
+    result = run("build", "--from", "logs")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert run("check", "out/public").returncode == 0
+    data = tmp_path / "out/public/data"
+    assert {f.name for f in data.iterdir()} == {"flow.js", "data.js", "work.js", "replay.js"}
+    text = "".join(f.read_text() for f in data.iterdir())
+    assert all(x not in text for x in ("hidden-orchard", "hidden dialogue", "secret-session", "/tmp/"))
+    assert "2023-02-02" in text
+    local = run("build", "--from", "logs", "--names")
+    assert local.returncode == 0 and "must not be published" in local.stdout
+    assert "hidden-orchard" in (tmp_path / "out/local/data/data.js").read_text()
+
+
+def test_configured_build_and_leak_report(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+    folder = tmp_path / "logs"
+    folder.mkdir()
+    (folder / "test.jsonl").write_text(json.dumps({
+        "type": "assistant", "timestamp": "2023-02-01T04:00:00Z", "cwd": "/tmp/orchard",
+        "message": {"role": "assistant", "content": "never publish this text"},
+    }))
+    (tmp_path / "swarmmap.toml").write_text("""
+events = [{day=2023-02-01, label="Launch"}]
+windows = [
+    {key="early", label="First", first=2023-02-01, last=2023-02-02},
+    {key="late", label="Second", first=2023-02-03, last=2023-02-04}
+]
+[sources]
+claude_projects = "logs"
+[[teams]]
+key = "internal-name"
+label = "Garden"
+match = "orchard"
+[private]
+words = ["orchard"]
+regexes = ["classified-[0-9]+"]
+""")
+    cmd = [sys.executable, cli, "build"]
+    result = subprocess.run(cmd, cwd=tmp_path, text=True, capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    page = tmp_path / "out/public"
+    text = (page / "data/flow.js").read_text()
+    assert "Garden" in text and "Launch" in text and "internal-name" not in text
+    assert "orchard" not in text and "never publish" not in text
+    assert "First" in text and "Second" in text
+    (page / "extra.txt").write_text("classified-73")
+    result = subprocess.run([sys.executable, cli, "check", "out/public"], cwd=tmp_path, text=True, capture_output=True)
+    assert result.returncode == 1 and "extra.txt:1: name" in result.stdout
+    assert "classified-73" not in result.stdout
+
+
+def test_sample_build(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+    result = subprocess.run([sys.executable, cli, "build", "--sample"], cwd=tmp_path, text=True, capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "agents in" in result.stdout
+
+
+def test_rebuild_drops_the_old_bundle_and_caches_are_private(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+    stale = tmp_path / "out/public/bundle.html"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("a withdrawn name")
+    result = subprocess.run([sys.executable, cli, "build", "--sample"], cwd=tmp_path, text=True, capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not stale.exists()
+    assert (tmp_path / ".cache").stat().st_mode & 0o077 == 0
+    assert not list((tmp_path / ".cache").glob("*.json"))
+
+
+def test_sample_build_runs_no_git_on_configured_folders(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+    (tmp_path / "projects/app/.git").mkdir(parents=True)
+    (tmp_path / "swarmmap.toml").write_text('project_folders = ["%s"]\n' % (tmp_path / "projects"))
+    calls = tmp_path / "git-calls"
+    fake = tmp_path / "bin/git"
+    fake.parent.mkdir()
+    fake.write_text('#!/bin/sh\necho "$@" >> "%s"\nexit 1\n' % calls)
+    fake.chmod(0o755)
+    env = dict(os.environ, PATH="%s%s%s" % (fake.parent, os.pathsep, os.environ["PATH"]),
+               TOKEN_STUDY_CSV=str(tmp_path / "local-study.csv"))  # absent: reading it would fail
+    result = subprocess.run([sys.executable, cli, "build", "--sample"], cwd=tmp_path, env=env, text=True,
+                            capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not calls.exists() or str(tmp_path / "projects") not in calls.read_text(), calls.read_text()

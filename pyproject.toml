@@ -1,0 +1,6 @@
+[project]
+name = "agent-swarm-map"
+version = "0.0.0"
+description = "Read-only fleet extractor and static swarm map"
+requires-python = ">=3.11"
+dependencies = []
