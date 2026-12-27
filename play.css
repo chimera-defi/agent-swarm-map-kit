@@ -51,7 +51,7 @@
 
 @media (max-width: 719px) {
   #replay-mount { min-height: 1900px; }
-  .rp:not(.rp--compact) .rp-stage { height: auto; min-height: 0; aspect-ratio: 1; }
+  .rp .rp-stage { height: auto; min-height: 0; aspect-ratio: 1; }
   .rp-charts { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .rp-chart, .rp-chart svg { min-height: 72px; height: 72px; }
 }

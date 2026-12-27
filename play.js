@@ -15,27 +15,23 @@ function replayTeams(D) {
   return { research: research, one: one, names: names, of: of, order: order, HUES: 10 };
 }
 
-// Builds the replay inside root: replay.html's main, with its own header, or a section of the article. With
-// opts.compact it is the small plate beside the opening: the picture, Play and the day slider, playing by
-// itself unless the reader asks for less motion. Same code, same data.
-function mountReplay(root, opts) {
+// Builds the replay inside root: replay.html's main, with its own header, or a section of the article.
+function mountReplay(root) {
   'use strict';
-  const compact = !!(opts && opts.compact), pre = compact ? 'rpc-' : 'rp-';
-  const D = window.REPLAY, $ = function (id) { return document.getElementById(pre + id); };
+  const D = window.REPLAY, $ = function (id) { return document.getElementById('rp-' + id); };
   if (!D) { root.insertAdjacentHTML('beforeend', '<p class="rp-note">The data file did not load.</p>'); return; }
   let screen = root.querySelector('.rp-screen');
-  if (compact) root.textContent = '';
-  if (compact || !screen) { root.insertAdjacentHTML('afterbegin', '<div class="rp-screen"></div>'); screen = root.firstElementChild; }
+  if (!screen) { root.insertAdjacentHTML('afterbegin', '<div class="rp-screen"></div>'); screen = root.firstElementChild; }
   const part = function (title, body) { return '<section class="rp-part"><h3>' + title + '</h3>' + body + '</section>'; };
   const chartBox = function (title, id) { return '<section><h3>' + title + ' <small></small></h3><div class="rp-chart" id="rp-' + id + '"></div><p class="rp-axis"><span></span><span></span></p></section>'; };
-  const bar = '<div class="rp-bar"><button class="fl-btn" id="' + pre + 'play" type="button">Play</button>' +
-    '<input id="' + pre + 'day" type="range" min="0" step="1" aria-label="Day"><output id="' + pre + 'when" for="' + pre + 'day"' + (compact ? ' aria-live="off"' : '') + '></output>' +
-    (compact ? '' : '<button class="fl-btn" id="rp-fast" type="button" aria-pressed="false">Faster</button><button class="fl-btn" id="rp-all" type="button">Whole period</button>') + '</div>';
-  const stage = '<div class="rp-stage"><canvas id="' + pre + 'swarm" tabindex="0" role="img" aria-label="Dots for groups of agents, clustered by team, joined by message lines"></canvas><div class="rp-tip" id="' + pre + 'tip" hidden></div></div>';
-  screen.insertAdjacentHTML('beforeend', compact ? stage + bar : bar + stage +
+  const bar = '<div class="rp-bar"><button class="fl-btn" id="rp-play" type="button">Play</button>' +
+    '<input id="rp-day" type="range" min="0" step="1" aria-label="Day"><output id="rp-when" for="rp-day"></output>' +
+    '<button class="fl-btn" id="rp-fast" type="button" aria-pressed="false">Faster</button><button class="fl-btn" id="rp-all" type="button">Whole period</button></div>';
+  const stage = '<div class="rp-stage"><canvas id="rp-swarm" tabindex="0" role="img" aria-label="Dots for groups of agents, clustered by team, joined by message lines"></canvas><div class="rp-tip" id="rp-tip" hidden></div></div>';
+  screen.insertAdjacentHTML('beforeend', bar + stage +
     '<p class="rp-scope small"><strong>All teams.</strong> The charts and totals below do not change when a team is picked.</p><div class="rp-charts">' + chartBox('Runs started', 'c-agents') + chartBox('Tokens by provider', 'c-tokens') + chartBox('Provider share', 'c-share') + '</div>' +
     '<ul class="rp-stats" id="rp-stats"></ul><p class="rp-source small" id="rp-source"></p>');
-  if (!compact) root.insertAdjacentHTML('beforeend',
+  root.insertAdjacentHTML('beforeend',
     part('Team key', '<ul class="rp-legend" id="rp-legend"></ul>') +
     part('Chart keys', '<div class="rp-keys" id="rp-keys"></div>') +
     '<details class="rp-part rp-more" open><summary>Week by week, all teams</summary><div class="rp-scroll scroll"><table class="rp-weeks" id="rp-weeks"></table></div></details>' +
@@ -66,8 +62,6 @@ function mountReplay(root, opts) {
     cum.push(run.slice()); act.push(open);
   }
   let total = 0; for (let gi = 0; gi < E; gi++) total += size[gi];
-  // the plate's loop starts once a quarter of the fleet is there, so no frame of it looks empty
-  const loopFrom = Math.max(0, cum.findIndex((row) => { return row.reduce((s, n) => { return s + n; }, 0) >= total / 4; }));
   const links = []; for (let d = 0; d < N; d++) links.push([]);
   let pairs = new Map(), neigh = new Map();
   D.links.forEach((l) => {
@@ -222,7 +216,7 @@ function mountReplay(root, opts) {
     // a narrow canvas has room to name only the six teams with the most on show
     const shownOf = function (t) { let n = 0; for (let g = 0; g < E; g++) if (team[g] === t && shownA[g] > 0.05) n += size[g]; return n; };
     const named = W < 520 ? order.map((t) => { return [t, shownOf(t)]; }).sort((a, b) => { return b[1] - a[1]; }).slice(0, 6).map((x) => { return x[0]; }) : order;
-    if (!compact) named.forEach((t) => {
+    named.forEach((t) => {
       const xs = [], ys = [], ws = [];
       for (let g = 0; g < E; g++) if (team[g] === t && shownA[g] > 0.05) { xs.push(px(g)); ys.push(py(g)); ws.push(shownR[g] * shownR[g]); }
       if (!ws.length) return;
@@ -345,20 +339,19 @@ function mountReplay(root, opts) {
     frame = 0;
     if (!seen && drawn) { stepAt = now; return; }  // off screen: hold, but never leave the canvas blank
     drawn = true;
-    // the small plate rests on the last day, then starts over
-    if (playing && now - stepAt >= (compact && at >= N - 1 ? 2500 : fast ? 150 : 430)) {
-      if (at >= N - 1 && !compact) { stop(); seek(N); } else { stepAt = now; seek(at >= N - 1 ? loopFrom : at + 1, true); }
+    if (playing && now - stepAt >= (fast ? 150 : 430)) {
+      if (at >= N - 1) { stop(); seek(N); } else { stepAt = now; seek(at + 1, true); }
     }
     if (draw(now) || playing) wake();
   }
   function wake() { if (!frame) frame = requestAnimationFrame(tick); }
   function seek(d, keep) {
     at = d; since = performance.now(); if (!keep) stop();
-    $('day').value = d; if (!compact) $('all').setAttribute('aria-pressed', d >= N);
+    $('day').value = d; $('all').setAttribute('aria-pressed', d >= N);
     $('when').textContent = d >= N ? short(D.days[0]) + ' to ' + short(D.days[N - 1]) : short(D.days[d]);
     $('day').setAttribute('aria-valuetext', $('when').textContent);
     heads.forEach((h) => { h.setAttribute('x', d >= N ? -2 : d); });
-    if (!compact) stats();
+    stats();
     wake();
   }
   function stop() { playing = false; $('play').textContent = 'Play'; }
@@ -375,9 +368,9 @@ function mountReplay(root, opts) {
     if (at >= N) { shownR.fill(0); shownA.fill(0); seek(0); }
     play();
   });
-  if (!compact) $('fast').addEventListener('click', function () { fast = !fast; this.setAttribute('aria-pressed', fast); });
-  if (!compact) $('all').addEventListener('click', () => { seek(N); });
-  if (!compact) $('legend').addEventListener('click', (ev) => {
+  $('fast').addEventListener('click', function () { fast = !fast; this.setAttribute('aria-pressed', fast); });
+  $('all').addEventListener('click', () => { seek(N); });
+  $('legend').addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     focus = focus === +b.dataset.t ? -1 : +b.dataset.t;
     Array.from($('legend').querySelectorAll('button')).forEach((x) => { x.setAttribute('aria-pressed', focus === +x.dataset.t); });
@@ -405,26 +398,20 @@ function mountReplay(root, opts) {
   if (window.ResizeObserver) new ResizeObserver(() => { fit(); drawn = false; wake(); }).observe(canvas.parentNode);
   else addEventListener('resize', () => { fit(); drawn = false; wake(); });
   if (window.IntersectionObserver) new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; if (seen) wake(); }).observe(screen);
-  dark.addEventListener('change', () => { if (!compact) charts(); seek(at, true); });
+  dark.addEventListener('change', () => { charts(); seek(at, true); });
 
-  if (!compact) {
-    if (!D.usage || !D.usage.length) {
-      const tc = document.getElementById('rp-c-tokens'), sc = document.getElementById('rp-c-share');
-      [tc, sc].forEach((el) => { if (el && el.closest('section')) el.closest('section').hidden = true; });
-    }
-    charts(); weeks();
+  if (!D.usage || !D.usage.length) {
+    const tc = document.getElementById('rp-c-tokens'), sc = document.getElementById('rp-c-share');
+    [tc, sc].forEach((el) => { if (el && el.closest('section')) el.closest('section').hidden = true; });
   }
+  charts(); weeks();
   fit();
   for (let g = 0; g < E; g++) { const t0 = target(g); shownR[g] = t0[0]; shownA[g] = t0[1]; }
-  const q = compact ? null : /[?&]day=(\d+)/.exec(location.search);
-  // the plate opens on the last day, so its first frame is the whole fleet in colour
-  seek(q ? Math.min(N, +q[1]) : compact ? N - 1 : N);
+  const q = /[?&]day=(\d+)/.exec(location.search);
+  seek(q ? Math.min(N, +q[1]) : N);
   if (q) for (let g = 0; g < E; g++) { const t1 = target(g); shownR[g] = t1[0]; shownA[g] = t1[1]; }
   draw(performance.now());
-  if (compact) {
-    if (!calm.matches) play();
-    calm.addEventListener('change', () => { if (calm.matches) stop(); });
-  } else if (/[?&]play\b/.test(location.search)) $('play').click();
+  if (/[?&]play\b/.test(location.search)) $('play').click();
 }
 window.mountReplay = mountReplay;
 if (document.querySelector('main[data-replay]')) mountReplay(document.querySelector('main[data-replay]'));
