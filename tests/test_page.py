@@ -31,6 +31,13 @@ class SourceTest(unittest.TestCase):
         self.assertIn("your", body.lower())
         self.assertIn("daemon-swarm", body)  # credit stays
         self.assertEqual(len(re.findall(r'<details class="sec"', body)), 9)
+        self.assertNotIn("replay-peek", body)
+        self.assertNotIn('rel="preload"', body)
+
+    def test_the_map_comes_first_and_the_mycelium_view_after_how_it_grew(self):
+        page = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+        at = [page.index(s) for s in ('class="art-lede"', 'id="map-title"', 'class="asm-stage"', 'class="asm-about', 'id="changed"', 'id="replay"', 'id="growth"', 'id="mycelium"', 'id="method"')]
+        self.assertEqual(at, sorted(at))
 
 
 class SamplePageTest(unittest.TestCase):
