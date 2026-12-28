@@ -15,10 +15,11 @@
 <link rel="stylesheet" href="play.css">
 <link rel="stylesheet" href="work.css">
 <link rel="stylesheet" href="mycelium.css">
+<noscript><style>#map-view, #replay-mount, #myc-mount, [href="#map"], .asm-toc li:has([href="#map"]) { display: none !important; }</style></noscript>
 </head>
 <body class="asm-page">
 <a class="skip" href="#article">Skip to content</a>
-<main class="art-wrap">
+<main class="art-wrap asm-front">
 <article class="art" id="article">
 
 <section class="ds-wrap asm-intro" aria-label="About this page">
@@ -29,6 +30,13 @@
 </header>
 </section>
 
+<nav class="asm-links" aria-label="The three visuals">
+<a href="#map">The map</a>
+<a href="#replay">The replay</a>
+<a href="#mycelium">The fleet as mycelium</a>
+</nav>
+
+<section class="asm-viz" id="map-view" aria-labelledby="map-title">
 <h2 id="map-title" class="asm-vh">The map</h2>
 <div class="asm-stage" role="group" aria-labelledby="map-title">
 <div class="asm-bar">
@@ -46,12 +54,7 @@
 <canvas id="dots" aria-hidden="true"></canvas>
 <svg id="nodes" role="group" aria-label="You, groups of agents, and the channels they share"><g id="n-you"></g><g id="groups"></g><g id="n-channels"></g></svg>
 </div>
-<div class="asm-ranks" id="ranks"></div>
-<ul class="asm-chan-key" id="chan-key" aria-label="Channels" hidden></ul>
-<ul class="asm-also" id="also"></ul>
 <div class="asm-side">
-<ul class="asm-legend" id="legend"></ul>
-<ul class="asm-legend asm-keys" id="keys"></ul>
 <aside class="asm-panel fl-panel" id="panel" aria-label="Details" hidden>
 <div class="asm-top">
 <div class="asm-tools">
@@ -65,19 +68,63 @@
 </div>
 </div>
 </div>
+<details class="asm-key" id="map-key">
+<summary>Legend<span class="asm-vh"> for the map</span></summary>
+<div class="asm-key-body">
+<div class="asm-ranks" id="ranks"></div>
+<ul class="asm-legend" id="legend"></ul>
+<ul class="asm-legend asm-keys" id="keys"></ul>
+<ul class="asm-chan-key" id="chan-key" aria-label="Channels" hidden></ul>
+<ul class="asm-also" id="also"></ul>
+</div>
+</details>
+</section>
 
-<section class="asm-about art-col" aria-label="Contents, and how to read the map">
+<section class="asm-viz" id="replay" aria-labelledby="replay-title">
+<h2 id="replay-title">The replay</h2>
+<p>Groups appear and exchange messages, day by day from <span data-f="replayFrom"></span>.</p>
+<div class="rp" id="replay-mount" data-more="replay-more"></div>
+<details class="asm-key" id="replay-key">
+<summary>Legend<span class="asm-vh"> for the replay</span></summary>
+<div class="asm-key-body">
+<p><a class="asm-out" href="replay.html">Open replay</a></p>
+<div class="rp" id="replay-more"></div>
+</div>
+</details>
+</section>
+
+<section class="asm-viz" id="mycelium" aria-labelledby="myc-title">
+<h2 id="myc-title">The fleet as mycelium</h2>
+<figure class="asm-fig my">
+<div id="myc-mount"></div>
+</figure>
+<details class="asm-key" id="myc-key">
+<summary>Legend<span class="asm-vh"> for the mycelium</span></summary>
+<div class="asm-key-body">
+<p>Threads grow where teams exchange messages.</p>
+<ul>
+<li><strong>Discs</strong> are teams, sized by your messages.</li>
+<li><strong>Dots</strong> are groups; rings mark new ones.</li>
+<li><strong>Threads</strong> thicken with recent messages and fade when quiet.</li>
+<li><strong>Tap</strong> a team to show its threads; tap again to clear.</li>
+</ul>
+</div>
+</details>
+</section>
+
+<section class="asm-about art-col" aria-label="Contents">
 <nav class="art-toc asm-toc" aria-label="On this page">
 <p class="toc-h">On this page</p>
 <ol>
+<li><a href="#map">The map</a></li>
+<li><a href="#replay">The replay</a></li>
+<li><a href="#mycelium">The fleet as mycelium</a></li>
 <li><a href="#changed">What changed</a></li>
 <li><a href="#who">Who did the work</a></li>
 <li><a href="#finished">What got finished</a></li>
 <li><a href="#talk">How agents communicated</a></li>
-<li><a href="#replay">The replay</a></li>
 <li><a href="#tokens">Tokens and estimated cost</a></li>
 <li><a href="#growth">How it grew</a></li>
-<li><a href="#mycelium">The fleet as mycelium</a></li>
 <li><a href="#method">How we counted</a></li>
 </ol>
 </nav>
@@ -152,17 +199,6 @@
 </div>
 </details>
 
-<details class="sec" id="replay" open>
-<summary><h2>The replay</h2></summary>
-<div class="sec-body">
-<div class="art-col">
-<p>Groups appear and exchange messages, day by day from <span data-f="replayFrom"></span>.</p>
-<p><a class="asm-out" href="replay.html">Open replay</a></p>
-</div>
-<div class="rp" id="replay-mount"></div>
-</div>
-</details>
-
 <details class="sec" id="tokens" open>
 <summary><h2>Tokens and estimated cost</h2></summary>
 <div class="sec-body">
@@ -193,26 +229,6 @@
 <div class="art-col" data-if="hasTimeline">
 <ul class="asm-dates" id="dates"></ul>
 </div>
-</div>
-</details>
-
-<details class="sec" id="mycelium" open>
-<summary><h2>The fleet as mycelium</h2></summary>
-<div class="sec-body">
-<div class="art-col">
-<p>Threads grow where teams exchange messages.</p>
-</div>
-<figure class="asm-fig my">
-<div id="myc-mount"></div>
-<figcaption class="art-col">
-<ul>
-<li><strong>Discs</strong> are teams, sized by your messages.</li>
-<li><strong>Dots</strong> are groups; rings mark new ones.</li>
-<li><strong>Threads</strong> thicken with recent messages and fade when quiet.</li>
-<li><strong>Tap</strong> a team to show its threads; tap again to clear.</li>
-</ul>
-</figcaption>
-</figure>
 </div>
 </details>
 
