@@ -857,7 +857,7 @@ function initMap() {
   }
   document.querySelectorAll("[data-view]").forEach((b) => { b.addEventListener("click", () => { if (viewKey !== b.dataset.view) { viewKey = b.dataset.view; press(); show("fly"); remember(); } }); });
   document.querySelectorAll("[data-period]").forEach((b) => {
-    b.addEventListener("click", () => { const p = F.periods.map((x) => { return x.key; }).indexOf(b.dataset.period); if (p !== period) { period = p; press(); show("grow"); remember(); } });
+    b.addEventListener("click", () => { const p = F.periods.map((x) => { return x.key; }).indexOf(b.dataset.period); if (p < 0) return; if (p !== period) { period = p; press(); show("grow"); remember(); } });
   });
   // The address names what is shown, so a link opens it: #repo, #team.after, #team.all.research
   function remember() {
