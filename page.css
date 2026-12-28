@@ -291,3 +291,62 @@
 .sec[hidden], .asm-toc li[hidden] { display: none; }
 
 .skip { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* — the opening, kept short so the live map shows on the first screen — */
+.asm-front { padding-top: calc(3.5rem + var(--space-1)); }
+.asm-intro .art-head { margin: 0; padding-block: 0; }
+.asm-intro .art-head > * { margin-block: var(--space-1) 0; }
+.art .asm-intro h1 { font-size: clamp(1.5rem, 3.4vw, 2.5rem); line-height: 1.1; margin-top: var(--space-1); }
+.art .asm-intro .art-lede { font-size: 1rem; line-height: 1.45; margin-top: var(--space-2); }
+.asm-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin-top: var(--space-3); font-weight: 700; }
+.art .asm-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
+.asm-links a[hidden] { display: none; }
+
+/* — the three visuals, one under another, each with its title and a closed Legend — */
+.asm-viz { margin-top: var(--space-7); scroll-margin-top: .5rem; }
+#map-view { margin-top: var(--space-4); scroll-margin-top: -.75rem; }
+#map-view .asm-stage, #map-view .asm-bar { margin-top: 0; }
+.art .asm-viz > h2 { margin: 0 0 var(--space-3); font-size: 1.375rem; }
+.asm-viz .rp, .asm-viz .my, .art .asm-viz figure { margin-top: 0; }
+.asm-viz .rp-show { margin-bottom: 0; }
+.asm-viz .rp-stage { height: min(57vh, 620px); }
+.asm-viz .rp-stats { align-content: flex-start; }
+/* the day's totals keep the room of their longest day, so playing never moves what is below */
+@media (min-width: 720px) and (max-width: 1099px) { .asm-viz .rp-stats { min-height: 48px; } }
+@media (max-width: 719px) { .asm-viz .rp-stats { min-height: 73px; } }
+@media (max-width: 389px) { .asm-viz .rp-stats { min-height: 98px; } }
+.asm-viz .my-stage { height: min(60vh, 660px); }
+@media (max-width: 719px) { .asm-viz .rp .rp-stage { height: auto; } .asm-viz .my-stage { height: 64svh; } }
+
+/* Depth: a picture tilts up out of the page as it comes and back as it goes, driven by the scroll itself.
+   Only the picture tilts, never its title or controls, and it is flat (transform: none) all the while most of
+   it is on screen, or it holds the focus. Paper and reduced motion get it flat. */
+.asm-viz { --tilt: 24deg; --shrink: .88; --fade: .3; }
+@media (max-width: 719px) { .asm-viz { --tilt: 14deg; --shrink: .94; } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .asm-viz :is(.rp-stage, .my-stage) { animation: depth-in linear backwards, depth-out linear forwards; animation-timeline: view(), view(); animation-range: entry 0% entry 60%, exit 40% exit 100%; }
+    .asm-viz :is(.rp-stage, .my-stage):focus-within { animation: none; }
+  }
+  @supports not (animation-timeline: view()) {   /* sections.js adds and removes the class, once */
+    .asm-viz :is(.rp-stage, .my-stage) { transform-origin: 50% 0; transition: transform .7s var(--ease), opacity .7s var(--ease); }
+    .asm-viz.is-tilted :is(.rp-stage, .my-stage) { transform: perspective(1400px) rotateX(calc(-1 * var(--tilt))) scale(var(--shrink)); opacity: var(--fade); }
+  }
+}
+@keyframes depth-in {
+  from { transform-origin: 50% 0; transform: perspective(1400px) rotateX(calc(-1 * var(--tilt))) scale(var(--shrink)); opacity: var(--fade); }
+  to { transform-origin: 50% 0; transform: none; opacity: 1; }
+}
+@keyframes depth-out {
+  from { transform-origin: 50% 100%; transform: none; opacity: 1; }
+  to { transform-origin: 50% 100%; transform: perspective(1400px) rotateX(var(--tilt)) scale(var(--shrink)); opacity: var(--fade); }
+}
+
+/* — Legend: one closed drawer under each visual — */
+.art details.asm-key { margin: var(--space-3) 0 0; padding: 0; background: none; border: 0; border-block: 1px solid var(--line); }
+.art details.asm-key > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0; font-weight: 700; color: var(--ink); cursor: pointer; }
+.asm-key-body { min-width: 0; padding-bottom: var(--space-4); }
+#replay-more { margin-top: var(--space-3); }
+#replay-more :is(.rp-legend li, .rp-legend button) { min-height: 2rem; }
+@media (prefers-reduced-motion: reduce) { .asm-viz :is(.rp-stage, .my-stage) { transform: none; transition: none; } }
+@media print { details.asm-key::details-content { content-visibility: visible; } }   /* paper gets the Legends */

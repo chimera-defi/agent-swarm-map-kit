@@ -30,14 +30,33 @@ class SourceTest(unittest.TestCase):
             self.assertNotIn(bad, body, bad)
         self.assertIn("your", body.lower())
         self.assertIn("daemon-swarm", body)  # credit stays
-        self.assertEqual(len(re.findall(r'<details class="sec"', body)), 9)
+        self.assertEqual(len(re.findall(r'<details class="sec"', body)), 7)
         self.assertNotIn("replay-peek", body)
         self.assertNotIn('rel="preload"', body)
 
-    def test_the_map_comes_first_and_the_mycelium_view_after_how_it_grew(self):
+    def test_the_map_replay_and_mycelium_come_first_and_the_reading_after(self):
         page = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-        at = [page.index(s) for s in ('class="art-lede"', 'id="map-title"', 'class="asm-stage"', 'class="asm-about', 'id="changed"', 'id="replay"', 'id="growth"', 'id="mycelium"', 'id="method"')]
+        at = [page.index(s) for s in ('class="art-lede"', 'class="asm-links"', 'id="map-view"', 'id="replay"', 'id="mycelium"', 'class="asm-about', 'id="changed"', 'id="growth"', 'id="method"')]
         self.assertEqual(at, sorted(at))
+
+    def test_three_visuals_each_with_one_closed_legend_and_no_film_or_pictures(self):
+        page = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+        visuals = re.findall(r'<section class="asm-viz" id="([^"]+)".*?</section>', page, re.S)
+        self.assertEqual(visuals, ["map-view", "replay", "mycelium"])
+        for body in re.findall(r'<section class="asm-viz" id=.*?</section>', page, re.S):
+            name = re.search(r'id="([^"]+)"', body).group(1)
+            legends = re.findall(r'<details class="asm-key" id="[^"]+">\n<summary>Legend<span class="asm-vh"> for [a-z ]+</span></summary>.*?</details>', body, re.S)
+            self.assertEqual((len(legends), body.count("<details")), (1, 1), name)
+        for i in ("ranks", "legend", "keys"):
+            self.assertIn('id="%s"' % i, re.search(r'id="map-key".*?</details>', page, re.S).group(0))
+        for i in ("replay-more",):
+            self.assertIn('id="%s"' % i, re.search(r'id="replay-key".*?</details>', page, re.S).group(0))
+        links = re.search(r'<nav class="asm-links".*?</nav>', page, re.S).group(0)
+        self.assertEqual(re.findall(r'<a href="#([^"]+)"', links), ["map", "replay", "mycelium"])
+        self.assertNotIn("<img", links)
+        self.assertNotIn("commits-film", page)
+        self.assertNotIn("media/", page)
+        self.assertNotIn("asm-demos", page)
 
 
 class SamplePageTest(unittest.TestCase):
@@ -73,7 +92,8 @@ class SamplePageTest(unittest.TestCase):
             self.assertIn("Atlas Lab", text)
             self.assertIn("1 dot = 1 run", text)
             self.assertRegex(dom, r'<details[^>]*id="finished"[^>]*hidden')
-            self.assertRegex(dom, r'<details[^>]*id="mycelium"[^>]*open')
+            self.assertRegex(dom, r'<section[^>]*id="mycelium"[^>]*>')
+            self.assertNotRegex(dom, r'<section[^>]*id="mycelium"[^>]*hidden')
             self.assertRegex(dom, r'<details[^>]*id="tokens"[^>]*open')
 
 

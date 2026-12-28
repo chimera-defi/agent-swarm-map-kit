@@ -754,14 +754,20 @@ function initMap() {
       const el = nodeSvg.querySelector('[data-key="' + focus + '"]'), header = document.querySelector(".site-header");
       let below = panel.getBoundingClientRect().top - (window.innerHeight - 260);
       if (el) below = Math.min(below, el.getBoundingClientRect().top - (header ? header.getBoundingClientRect().bottom : 0) - 8);
-      if (below > 0) window.scrollBy({ top: below, behavior: calm.matches ? "auto" : "smooth" });
+      const above = panel.getBoundingClientRect().top - (header ? header.getBoundingClientRect().bottom : 0) - 8;
+      if (above < 0) below = above;                // picked from the Legend, further down: back up to the panel; else never up
+      if (below > 0 || above < 0) window.scrollBy({ top: below, behavior: calm.matches ? "auto" : "smooth" });
     }
   }
   function reveal() {                              // on small screens, keep the channel row above the sheet
     if (getComputedStyle(panel).position === "static") return;
     let box = wrap.getBoundingClientRect(), bottom = box.bottom, under = picked && panel.offsetWidth > window.innerWidth * 0.8 ? bottom - (window.innerHeight - panel.offsetHeight) : 0;
     if (picked === "you") under = Math.min(under, box.top);   // You stays on screen
-    if (under > 0) window.scrollBy({ top: under, behavior: calm.matches ? "auto" : "smooth" });
+    // picked from the Legend, with the map gone up: back to it, the picked name on screen and the map's foot over the sheet
+    const key = '[data-key="' + focus + '"]', el = picked && (scene.labels.querySelector(key) || nodeSvg.querySelector(key)), header = document.querySelector(".site-header");
+    const head = header ? header.getBoundingClientRect().bottom : 0, up = !!el && el.getBoundingClientRect().bottom < head;
+    if (up) under = Math.min(under || bottom - window.innerHeight, el.getBoundingClientRect().top - head - 8);
+    if (under > 0 || up) window.scrollBy({ top: under, behavior: calm.matches ? "auto" : "smooth" });
   }
   function keyOf(e) { const n = e.target.closest && e.target.closest(".asm-node"); return n ? n.dataset.key : null; }
   // pointermove, not pointerover: a page that scrolls under a still mouse must not change the team in focus
@@ -924,13 +930,13 @@ function initMap() {
   calm.addEventListener("change", () => { paused = calm.matches; label(); wake(); });
   document.addEventListener("visibilitychange", wake);
   if (window.IntersectionObserver) new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; if (seen && !still()) wake(); else if (!seen) stop(); }).observe(wrap);
-  // A panel that floats over the page goes once the reader leaves the map; one that stands under it stays.
+  // A panel that floats over the page goes once the reader leaves the map and its Legend; one that stands under it stays.
   let overMap = false;
   if (window.IntersectionObserver) new IntersectionObserver((e) => {
     const now = e[e.length - 1].isIntersecting;
     if (overMap && !now && picked && getComputedStyle(panel).position === "fixed") pick(null);
     overMap = now;
-  }, { rootMargin: "-35% 0px -35% 0px" }).observe(wrap.closest(".asm-stage"));
+  }, { rootMargin: "-35% 0px -35% 0px" }).observe(wrap.closest(".asm-viz"));
   function touchInput() { lastInput = performance.now(); wake(); }
   ["pointermove", "pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach((n) => { window.addEventListener(n, touchInput, { passive: true }); });
   family = getComputedStyle(document.body).fontFamily; readColors(); label();

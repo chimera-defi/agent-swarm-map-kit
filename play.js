@@ -16,7 +16,9 @@ function replayTeams(D) {
 }
 
 // Builds the replay inside root: replay.html's main, with its own header, or a section of the article.
-function mountReplay(root) {
+// `more`, when given, takes everything that is not needed to run it: keys, small charts, weeks, notes; the
+// long ones are shut there. The totals stay under the picture.
+function mountReplay(root, more) {
   'use strict';
   const D = window.REPLAY, $ = function (id) { return document.getElementById('rp-' + id); };
   if (!D) { root.insertAdjacentHTML('beforeend', '<p class="rp-note">The data file did not load.</p>'); return; }
@@ -31,11 +33,13 @@ function mountReplay(root) {
   screen.insertAdjacentHTML('beforeend', bar + stage +
     '<div class="rp-charts">' + chartBox('Runs started', 'c-agents') + chartBox('Tokens by provider', 'c-tokens') + chartBox('Provider share', 'c-share') + '</div>' +
     '<ul class="rp-stats" id="rp-stats"></ul><p class="rp-source small" id="rp-source"></p>');
+  const note = '<p class="rp-note small rp-about" id="rp-note"></p>';
   root.insertAdjacentHTML('beforeend',
     part('Team key', '<ul class="rp-legend" id="rp-legend"></ul>') +
     part('Chart keys', '<div class="rp-keys" id="rp-keys"></div>') +
-    '<details class="rp-part rp-more" open><summary>Week by week</summary><div class="rp-scroll scroll"><table class="rp-weeks" id="rp-weeks"></table></div></details>' +
-    part('Notes', '<p class="rp-note small rp-about" id="rp-note"></p>'));
+    '<details class="rp-part rp-more"' + (more ? '' : ' open') + '><summary>Week by week</summary><div class="rp-scroll scroll"><table class="rp-weeks" id="rp-weeks"></table></div></details>' +
+    (more ? '<details class="rp-part rp-more"><summary>Notes</summary>' + note + '</details>' : part('Notes', note)));
+  if (more) root.querySelectorAll('.rp-charts, .rp-source, .rp-screen ~ .rp-part').forEach((el) => { more.appendChild(el); });
   // a record with c stands for c groups alike; they follow the others, so the links' indices hold
   const groups = [];
   D.groups.forEach((g) => { for (let i = 0; i < (g.c || 1); i++) groups.push(g); });
@@ -164,7 +168,7 @@ function mountReplay(root) {
   const shownR = new Float32Array(E), shownA = new Float32Array(E);
   const css = function (v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); };
   function fit() {
-    const box = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const box = { width: canvas.clientWidth, height: canvas.clientHeight }, dpr = window.devicePixelRatio || 1;
     if (!box.width) return;                    // its section is shut: the observer calls again when it opens
     W = box.width; H = box.height; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -377,7 +381,7 @@ function mountReplay(root) {
     wake();
   });
   function point(ev) {
-    let b = canvas.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top, best = -1, near = Infinity;
+    let x = ev.offsetX, y = ev.offsetY, best = -1, near = Infinity;   // the canvas's own pixels, tilted or not
     for (let g = 0; g < E; g++) {
       if (shownA[g] < 0.05) continue;
       const off = Math.hypot(px(g) - x, py(g) - y), r = shownR[g] * view.k, inside = off <= r;
