@@ -1,5 +1,6 @@
 """Build or inspect a static map from local session logs."""
 import argparse
+import contextlib
 import os
 from pathlib import Path
 import shutil
@@ -76,6 +77,13 @@ def main():
         if not data["total"]:
             parser.error("No sessions with replies found")
         result = public_page.build(out, source=temp, names=args.names)
+    if args.names:
+        for root, dirs, files in os.walk(out):
+            for name in dirs + files:
+                with contextlib.suppress(OSError):
+                    os.chmod(os.path.join(root, name), 0o700 if name in dirs else 0o600)
+        with contextlib.suppress(OSError):
+            os.chmod(out, 0o700)
     if not result:
         print(f'{data["total"]} agents in {out}/data')
     return result
