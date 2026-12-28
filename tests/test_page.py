@@ -95,6 +95,9 @@ class SamplePageTest(unittest.TestCase):
             self.assertRegex(dom, r'<section[^>]*id="mycelium"[^>]*>')
             self.assertNotRegex(dom, r'<section[^>]*id="mycelium"[^>]*hidden')
             self.assertRegex(dom, r'<details[^>]*id="tokens"[^>]*open')
+            legend = re.search(r'<details[^>]*id="replay-key".*?<section[^>]*id="mycelium"', dom, re.S).group(0)
+            for i in ("rp-legend", "rp-keys", "rp-weeks", "rp-note"):    # the keys and notes moved into the Legend
+                self.assertIn('id="%s"' % i, legend)
 
 
 if __name__ == "__main__":
