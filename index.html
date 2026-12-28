@@ -25,7 +25,7 @@
 <header class="art-head">
 <p class="fl-label">Agent map</p>
 <h1 id="fleet-title">Your coding agents, mapped</h1>
-<p class="art-lede">This map is built from the session logs on this machine. It counts <span data-f="total"></span> recorded agent runs since <span data-f="first"></span>, counted on <span data-f="asOf"></span>: each session<span data-if="hasCodex"> or thread</span> that replied and each helper it started<span data-if="hasQueue">, plus completed queue jobs</span>. Over <span data-f="days"></span> days, it shows who started whom, who wrote to whom, and how that changed.</p>
+<p class="art-lede">Local logs map your agents: <span data-f="total"></span> recorded runs since <span data-f="first"></span>, counted on <span data-f="asOf"></span>.</p>
 </header>
 </section>
 
@@ -81,11 +81,7 @@
 <li><a href="#method">How we counted</a></li>
 </ol>
 </nav>
-<p class="small art-col">Each dot stands for <span data-f="dot"></span>. A team is a project. An agent usually counts for the project it worked in; where that is not recorded, it counts with the lead that started it. Colour shows the kind of agent. A line means two places exchanged something, and a wider line means more of it. Pick a team to look closer.</p>
-<p>Every number below comes from the records; what the records do not hold is left out or said so.</p>
-<p data-if="hasQueue">With a job queue, someone writes a task down and whichever model is free picks it up. The first queue job started on <span data-f="from"></span>.</p>
-<p data-if="hasCodex">Codex logs are included alongside Claude Code where they were configured.</p>
-<p><strong>What we count:</strong> <span id="fleet-count" data-f="total"></span> recorded agent runs since <span data-f="first"></span>, counted on <span data-f="asOf"></span>.</p>
+<p class="small art-col">Colour marks agent kind; picking a team shows details.</p>
 <noscript><p>Turn on JavaScript to see the numbers, the map and the charts.</p></noscript>
 </section>
 
@@ -95,12 +91,10 @@
 <div class="sec-body">
 <figure class="asm-fig" id="daily"></figure>
 <div class="art-col">
-<p>A typical day went from <span data-f="totalBefore"></span> agent runs to <span data-f="totalAfter"></span>.<span data-if="mostQueue"> Most of the later ones were queue jobs, and there were none before <span data-f="from"></span>.</span></p>
-<p data-if="claudeSplit">Claude needs a second look. Its typical day rose from <span data-f="claudeBefore"></span> to <span data-f="claudeAfter"></span>. Its total over the whole period fell, from <span data-f="claudeNBefore"></span> to <span data-f="claudeNAfter"></span>.<span data-if="busyDays"> A few very busy days carried much of the earlier total, and a typical day does not show them.</span></p>
-<p data-if="codexFell">Codex fell on both measures: from <span data-f="codexBefore"></span> to <span data-f="codexAfter"></span> on a typical day, and from <span data-f="codexNBefore"></span> to <span data-f="codexNAfter"></span> in total.</p>
-<p data-if="hasBus">The message bus went from <span data-f="busBefore"></span> messages on a typical day to <span data-f="busAfter"></span>. Scripts and timers sent <span data-f="scriptsBefore"></span> of them before and <span data-f="scriptsAfter"></span> after.</p>
-<p>These columns show what happened, not which change caused it.</p>
-<p>A typical day is the median across full days.</p>
+<p>A typical day went from <span data-f="totalBefore"></span> agent runs to <span data-f="totalAfter"></span>.<span data-if="mostQueue"> Most later runs were queue jobs; there were none before <span data-f="from"></span>.</span></p>
+<p data-if="claudeSplit">Claude rose from <span data-f="claudeBefore"></span> to <span data-f="claudeAfter"></span> on a typical day, while its total fell from <span data-f="claudeNBefore"></span> to <span data-f="claudeNAfter"></span>.<span data-if="busyDays"> Busy days lifted the earlier total.</span></p>
+<p data-if="codexFell">Codex fell from <span data-f="codexBefore"></span> to <span data-f="codexAfter"></span> on a typical day and from <span data-f="codexNBefore"></span> to <span data-f="codexNAfter"></span> in total.</p>
+<p data-if="hasBus">Bus messages went from <span data-f="busBefore"></span> to <span data-f="busAfter"></span> on a typical day; scripts and timers sent <span data-f="scriptsBefore"></span> before and <span data-f="scriptsAfter"></span> after.</p>
 </div>
 <div class="scroll"><table id="compare"></table></div>
 </div>
@@ -110,16 +104,9 @@
 <summary><h2>Who did the work</h2></summary>
 <div class="sec-body">
 <div class="art-col">
-<p><span data-f="bigTeam"></span> is the biggest team, with <span data-f="bigTeamN"></span> agent runs. <span data-if="otherTeams">The rest is spread across smaller teams.</span></p>
+<p>Bars rank the largest groups; <span data-f="bigTeam"></span> is the biggest team, with <span data-f="bigTeamN"></span> runs.</p>
 </div>
-<div class="art-col">
-<p>Line width shows activity. Each channel counts its own units, so a wide line can mean different things. Where dots sit on the screen has no meaning.</p>
-<p data-if="hasQueue">A queue job is a written task that whichever model is free picks up. It counts for the team of the repository it worked in, else for the team that queued it. Jobs with neither are shown as unassigned.</p>
-<h3>The biggest groups</h3>
-<p>A group is one agent plus everything it started. The largest holds <span data-f="largest"></span> agent runs.</p>
-<p data-if="batched">Not everything has a lead. Another <span data-f="batched"></span> ran in <span data-f="batches"></span> batches. A batch is a set of unrelated runs grouped by job type or repository.</p>
-</div>
-<figure class="asm-fig art-col"><div id="top"></div><figcaption class="small">The five largest groups by agent runs, each with the team most of it worked for, the work most of it did and its days.</figcaption></figure>
+<figure class="asm-fig art-col"><div id="top"></div></figure>
 </div>
 </details>
 
@@ -127,28 +114,22 @@
 <summary><h2>What got finished</h2></summary>
 <div class="sec-body">
 <div class="art-col">
-<p data-if="hasLandings">Commits that name an agent added <span data-f="lines"></span> lines of source code to main branches in <span data-f="landings"></span> landings since <span data-f="codeSince"></span>. They reached <span data-f="repos"></span> of your own repositories, ones where most commits on the main branch are yours. The git history reaches back further than the session records. A landing is finished work arriving on a project's main branch.</p>
+<p data-if="hasLandings">Agent-named commits added <span data-f="lines"></span> source lines in <span data-f="landings"></span> landings across <span data-f="repos"></span> repositories.</p>
 </div>
 <div data-if="hasQueue">
 <div class="art-col">
 <h3>The queue's jobs</h3>
-<p>The queue records <span data-f="jobs"></span> jobs and <span data-f="attempts"></span> attempts, since one job can be tried more than once. From <span data-f="from"></span> to <span data-f="countedTo"></span>, <span data-f="unusable"></span> of attempts left nothing usable, <span data-f="unusableN"></span> of them, taking <span data-f="unusableHours"></span> hours.</p>
+<p>The queue recorded <span data-f="jobs"></span> jobs across <span data-f="attempts"></span> attempts; <span data-f="unusable"></span> of attempts left nothing usable, taking <span data-f="unusableHours"></span> hours.</p>
 </div>
-<figure class="asm-fig art-col"><div id="by-type"></div><figcaption class="small">Jobs by type, with the share that gave a usable result. Builds also show the share we can trace onto a main branch, at least <span data-f="landedFloor"></span>.</figcaption></figure>
-<div class="art-col">
-<p>&ldquo;At least&rdquo; matters. Some usable builds have no landing on record, so that share is a floor.</p>
-<p data-if="mapJobs">The map counts <span data-f="mapJobs"></span> queue jobs, not <span data-f="jobs"></span>. It leaves out <span data-f="neverDone"></span> jobs the queue never marked done<span data-if="mapOlder">, and adds <span data-f="mapOlder"></span> older jobs from log files</span>.</p>
-</div>
+<figure class="asm-fig art-col"><div id="by-type"></div><figcaption class="small">Usable share by job type; at least <span data-f="landedFloor"></span> of builds reached main.</figcaption></figure>
 </div>
 <div class="art-col" data-if="hasLandings">
 <h3>Which models the commits named</h3>
-<p>A commit is attributed to the model family it names. That does not prove the model wrote every line in it.</p>
 </div>
 <div class="wk-mount" id="code-mount" data-parts="code"></div>
 <div class="art-col" data-if="hasQueue">
 <h3>Waiting and reviewing</h3>
-<p>Half of first attempts started within <span data-f="waitMedian"></span> of being queued. The slowest tenth waited <span data-f="waitP90"></span> or longer. From <span data-f="from"></span> to <span data-f="to"></span>, reviews took <span data-f="reviewShare"></span> of queue job hours, and getting finished branches onto main took <span data-f="landShare"></span>.</p>
-<p class="small" data-if="queuedFrom">Waits are counted for jobs queued from <span data-f="queuedFrom"></span> on.</p>
+<p>Half of first attempts started within <span data-f="waitMedian"></span>. In the later period, reviews took <span data-f="reviewShare"></span> of queue hours and landings <span data-f="landShare"></span>.</p>
 </div>
 </div>
 </details>
@@ -157,17 +138,16 @@
 <summary><h2>How agents communicated</h2></summary>
 <div class="sec-body">
 <div class="art-col">
-<p data-if="hasBus"><span data-if="mostlyAuto">Much of the talk was automatic. </span>Scripts and timers sent <span data-f="scriptsAll"></span> of all bus messages since <span data-f="busSince"></span>.</p>
-<p>Agents pass work and news in these ways:</p>
+<p data-if="hasBus">Scripts and timers sent <span data-f="scriptsAll"></span> of bus messages since <span data-f="busSince"></span>.</p>
+<p>These are the ways your agents pass work and news.</p>
 </div>
 <ul class="asm-ways" id="ways"></ul>
 <div data-if="hasBus">
-<h3>What each team sent and received</h3>
-<p class="small art-col">Messages only: what each team put on the bus and took off it. <span data-f="busN"></span> bus messages, of which <span data-f="busScripts"></span> came from scripts and timers. Senders with no team are listed beside the teams.</p>
+<h3>Bus messages by team</h3>
 <figure class="asm-fig" id="routes"></figure>
 </div>
 <div class="art-col" data-if="hasIdle">
-<p>Not every message leads to work. A mailbox-started turn is a session starting to work because new mail arrived. In <span data-f="idleShare"></span> of those turns, no edit, queue or Git command was recorded (<span data-f="idleDetail"></span>). A reply alone can still be useful.</p>
+<p>No edit, queue or Git command followed <span data-f="idleShare"></span> of mailbox-started turns (<span data-f="idleDetail"></span>).</p>
 </div>
 </div>
 </details>
@@ -176,15 +156,10 @@
 <summary><h2>The replay</h2></summary>
 <div class="sec-body">
 <div class="art-col">
-<p>Press play and watch teams appear and message one another, day by day from <span data-f="replayFrom"></span>.</p>
-<p class="small">Each dot is one group: a lead session<span data-if="hasQueue"> or job</span> and every agent it started. Lines are messages between groups. Pick a team to highlight its groups and connections.</p>
-<p><a class="asm-out" href="replay.html">Open the replay on its own page</a></p>
+<p>Groups appear and exchange messages, day by day from <span data-f="replayFrom"></span>.</p>
+<p><a class="asm-out" href="replay.html">Open replay</a></p>
 </div>
 <div class="rp" id="replay-mount"></div>
-<div class="art-col">
-<p data-if="lone">Of the <span data-f="loneAll"></span> groups with no message on record, <span data-f="loneAlone"></span> were one-off runs, <span data-f="loneStarted"></span> were started by a session we can name but exchanged no messages, <span data-if="hasQueue"><span data-f="loneSender"></span> are jobs with no record of who asked for them, </span> and for the other <span data-f="loneUnknown"></span> we do not know why.</p>
-<p data-if="shortReplay">The replay starts on <span data-f="replayFrom"></span>, so its totals are smaller than the count at the top.</p>
-</div>
 </div>
 </details>
 
@@ -192,24 +167,17 @@
 <summary><h2>Tokens and estimated cost</h2></summary>
 <div class="sec-body">
 <div class="art-col">
-<p><span data-if="busiest">The busiest sessions dominate. </span>The top twenty took <span data-f="top20After"></span> of Claude's estimated list-price cost in the later period, against <span data-f="top20Before"></span> before.</p>
-<p>A token is a small piece of text that a model reads or writes. List price is what the published rates would charge, not a bill.</p>
-<h3>Who accounted for Claude's estimated cost</h3>
-<p class="small">Share of Claude's list-price-weighted usage by team, before and after. Claude only.</p>
+<p>Each bar shows a team's share of Claude's estimated cost.</p>
 </div>
 <figure class="asm-fig" id="shares"></figure>
-<div class="art-col">
-<p>Text re-read from a cache was <span data-f="rereadBefore"></span> of Claude's estimated cost before and <span data-f="rereadAfter"></span> after. The ten biggest sessions took <span data-f="top10Before"></span> before and <span data-f="top10After"></span> after.</p>
-<p>By role, lead sessions took <span data-f="leadShare"></span> in the later period.<span data-if="advisor"> Advisor calls, where a session asks a stronger model for a second opinion, took <span data-f="advisorShare"></span>.</span></p>
-</div>
 <details class="asm-rules" open>
 <summary>Roles and models<span data-if="hasProviders"> by provider</span></summary>
 <div data-if="hasProviders">
 <h3>Tokens by provider</h3>
-<p class="small art-col">Raw tokens each day, by provider, including text re-read from a cache. A gap means we have no measure for that provider that day, not that it used none.</p>
+<p class="small art-col">Daily totals include cached input. Gaps mean missing data.</p>
 <figure class="asm-fig" id="providers"></figure>
 </div>
-<h3>Claude's estimated cost by role and model</h3>
+<h3>By role and model</h3>
 <figure class="asm-fig" id="shares-more"></figure>
 </details>
 </div>
@@ -219,10 +187,9 @@
 <summary><h2>How it grew</h2></summary>
 <div class="sec-body">
 <div class="art-col">
-<p>The first records are from <span data-f="first"></span>. <span data-f="lastMonth"></span> has <span data-f="lastMonthN"></span> agent runs as of <span data-f="asOf"></span><span data-if="previousMonth">, and the month before had <span data-f="prevMonthN"></span></span>.</p>
+<p>Bars count weekly agent runs.</p>
 </div>
 <figure class="asm-fig" id="time"></figure>
-<p class="small art-col">Agent runs per week, Monday to Sunday, UTC. The newest week is still filling up.</p>
 <div class="art-col" data-if="hasTimeline">
 <ul class="asm-dates" id="dates"></ul>
 </div>
@@ -233,11 +200,18 @@
 <summary><h2>The fleet as mycelium</h2></summary>
 <div class="sec-body">
 <div class="art-col">
-<p>Mycelium is the web of threads a fungus grows: here a thread grows wherever two groups of agents exchange messages, day by day.</p>
+<p>Threads grow where teams exchange messages.</p>
 </div>
 <figure class="asm-fig my">
 <div id="myc-mount"></div>
-<figcaption class="art-col">A disc is a team; it is bigger when you typed more messages to that team over the whole period, and a team with none has no disc. A small dot is a group: a lead session<span data-if="hasQueue"> or job</span> and every agent it started. Ringed dots started on the shown day; a dot stays after its group ends. A thread between two teams is the messages between them, led through the gaps between the clouds. Threads heading the same way share one trunk: its width grows with their recent messages together and its colour is the team with the most messages on it over the whole period, so one stretch of a trunk does not say which teams are talking. A thread thickens with more messages and fades once the pair goes quiet. The fine strands inside a cloud lead to its groups that have been messaging, the busiest only. The short hairs on a thread are drawing only and count nothing. Tap a team to see just its threads in its own colour, every one it has had to that day, stretches used only by faded ones dashed; tap again to clear. Days are UTC.</figcaption>
+<figcaption class="art-col">
+<ul>
+<li><strong>Discs</strong> are teams, sized by your messages.</li>
+<li><strong>Dots</strong> are groups; rings mark new ones.</li>
+<li><strong>Threads</strong> thicken with recent messages and fade when quiet.</li>
+<li><strong>Tap</strong> a team to show its threads; tap again to clear.</li>
+</ul>
+</figcaption>
 </figure>
 </div>
 </details>
@@ -246,28 +220,34 @@
 <summary><h2>How we counted</h2></summary>
 <div class="sec-body">
 <div class="art-col">
-<p><strong>Counted once each:</strong> a Claude session<span data-if="hasCodex"> or Codex thread</span> that replied and each of its subagents<span data-if="hasQueue">, and each configured queue job that finished, whatever its retries. Older queue jobs count from their log files</span>.</p>
-<p><strong>Left out:</strong> sessions with no reply, and mailboxes and task-list rows, which are not agents<span data-if="hasQueue">, and queue jobs that never finished or became usable</span>.</p>
-<p><strong>Not seen:</strong> models or tools started outside the configured sources, transcripts deleted before the count, and other machines.<span data-if="hasQueue"> Some older job records may overlap, so treat the total as approximate.</span></p>
-<p><strong>Who started what:</strong> a subagent belongs to its session.<span data-if="hasQueue"> A review belongs to the job it reviews. Any other queue job joins the job or session that asked for it. One whose caller matches nothing forms a batch.</span></p>
-<p><strong>By month:</strong> &ldquo;started by another agent&rdquo; means a helper another session or agent started.</p>
+<p>Each replying Claude session<span data-if="hasCodex"> or Codex thread</span> and each subagent count once<span data-if="hasQueue">, as does each queue job that finished or left something usable, whatever its retries</span>.</p>
+<p>Sessions without replies, mailboxes and task lists are left out<span data-if="hasQueue">, as are queue jobs that never finished or became usable</span>. Nothing is counted from deleted transcripts, unconfigured sources or other machines.</p>
+<p>A group is a lead and everything it started. An agent counts for its project, or its lead when no project is recorded. Each channel's line width uses its own units; dot positions mean nothing.</p>
+<p>Typical days are medians across full days. The split divides two comparison periods; it does not prove cause. Weeks run Monday to Sunday, UTC; the newest is incomplete.</p>
+<p data-if="hasLandings">The model a commit names need not have written every line. A landing is work traced to a main branch.</p>
+<p data-if="hasQueue">A review joins the job it reviews. Any other queue job joins the job or session that asked for it, or forms a batch.</p>
+<p data-if="mapJobs">The map counts <span data-f="mapJobs"></span> queue jobs, against <span data-f="jobs"></span> the queue records: it leaves out jobs never marked done<span data-if="mapOlder"> and adds older ones from log files</span>.</p>
+<p data-if="queuedFrom">Queue waits start with jobs queued from <span data-f="queuedFrom"></span>.</p>
+<p data-if="shortReplay">The replay starts on <span data-f="replayFrom"></span>, after the first records.</p>
+<p data-if="lone"><span data-f="loneAll"></span> groups have no messages on record.</p>
+<p data-if="hasTokens">Costs use published list prices, not bills. Tokens are pieces of text; cached input counts where measured.<span data-if="advisor"> Advisor calls ask a stronger model for a second opinion.</span></p>
+<p>Mycelium threads can share a trunk, so one stretch does not identify a pair; the short hairs are decorative.</p>
 <p><strong>Credit:</strong> the counting idea and the map follow METR's agent map, a post by Jonas Geiping, and daemon-swarm.</p>
-<p>Counts cover Claude Code logs and any optional sources you configured. Compare with other fleets with care.</p>
 </div>
 <details class="asm-rules" open>
 <summary>Counting tables and rules</summary>
-<p class="art-col"><a class="asm-out" href="work.html">Open all the counting tables on their own page</a></p>
+<p class="art-col"><a class="asm-out" href="work.html">Open all counting tables</a></p>
 <h3 id="month-title">By month</h3>
 <div class="scroll"><table class="asm-stack" aria-labelledby="month-title">
 <thead><tr><th scope="col">Month</th><th scope="col">Runs</th><th scope="col">Groups</th><th scope="col">% alone</th><th scope="col">% started by another agent</th><th scope="col">Messages</th></tr></thead>
 <tbody id="months"></tbody>
 </table></div>
 <div data-if="hasInstructions">
-<h3 id="ins-title">Where instructions came from, messages per month</h3>
+<h3 id="ins-title">Instruction sources by month</h3>
 <div class="scroll"><table class="asm-stack" aria-labelledby="ins-title" id="instructions"></table></div>
 <ul id="ins-limits"></ul>
 </div>
-<h3>How the channels are counted</h3>
+<h3>Channel counting</h3>
 <ul id="notes"></ul>
 <div id="work-rules"></div>
 </details>
