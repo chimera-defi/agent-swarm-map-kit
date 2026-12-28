@@ -59,6 +59,9 @@ def main():
     out = Path("out/local") if args.names else public
     # A rebuild starts empty: an old bundle or page file could still hold names since withdrawn.
     shutil.rmtree(out, ignore_errors=True)
+    if args.names:
+        out.mkdir(parents=True, mode=0o700, exist_ok=True)
+        os.chmod(out, 0o700)
     # The caches hold log paths and session names, so only this user may read them.
     os.makedirs(".cache", mode=0o700, exist_ok=True)
     os.chmod(".cache", 0o700)
