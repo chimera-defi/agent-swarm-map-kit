@@ -207,8 +207,8 @@
 </div>
 <figure class="asm-fig" id="shares"></figure>
 <details class="asm-rules" open>
-<summary>Roles and models<span data-if="hasProviders"> by provider</span></summary>
-<div data-if="hasProviders">
+<summary>Roles and models<span data-if="hasProviders" hidden> by provider</span></summary>
+<div data-if="hasProviders" hidden>
 <h3>Tokens by provider</h3>
 <p class="small art-col">Daily totals include cached input. Gaps mean missing data.</p>
 <figure class="asm-fig" id="providers"></figure>
@@ -244,8 +244,8 @@
 <p data-if="hasQueue">A review joins the job it reviews. Any other queue job joins the job or session that asked for it, or forms a batch.</p>
 <p data-if="mapJobs">The map counts <span data-f="mapJobs"></span> queue jobs: the <span data-f="jobs"></span> here, less <span data-f="neverDone"></span> the queue never marked done<span data-if="mapOlder">, plus <span data-f="mapOlder"></span> older ones from log files</span>.</p>
 <p data-if="queuedFrom">Queue waits start with jobs queued from <span data-f="queuedFrom"></span>.</p>
-<p data-if="shortReplay">The replay starts on <span data-f="replayFrom"></span>, after the first records.</p>
-<p data-if="lone"><span data-f="loneAll"></span> groups have no messages on record.</p>
+<p data-if="shortReplay" hidden>The replay starts on <span data-f="replayFrom"></span>, after the first records.</p>
+<p data-if="lone" hidden><span data-f="loneAll"></span> groups have no messages on record.</p>
 <p data-if="hasTokens">Costs use published list prices, not bills. Tokens are pieces of text; cached input counts where measured.<span data-if="advisor"> Advisor calls ask a stronger model for a second opinion.</span></p>
 <p>Mycelium threads can share a trunk, so one stretch does not identify a pair; the short hairs are decorative.</p>
 <p><strong>Credit:</strong> the counting idea and the map follow METR's agent map, a post by Jonas Geiping, and daemon-swarm.</p>
