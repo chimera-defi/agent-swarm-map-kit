@@ -220,12 +220,12 @@
 <summary><h2>How we counted</h2></summary>
 <div class="sec-body">
 <div class="art-col">
-<p>Each replying Claude session<span data-if="hasCodex"> or Codex thread</span> and each subagent count once<span data-if="hasQueue">, as does each finished queue job</span>.</p>
-<p>Sessions without replies, mailboxes and task lists are left out<span data-if="hasQueue">, as are unfinished or unusable queue jobs</span>. Nothing is counted from deleted transcripts, unconfigured sources or other machines.</p>
+<p>Each replying Claude session<span data-if="hasCodex"> or Codex thread</span> and each subagent count once<span data-if="hasQueue">, as does each queue job that finished or left something usable, whatever its retries</span>.</p>
+<p>Sessions without replies, mailboxes and task lists are left out<span data-if="hasQueue">, as are queue jobs that never finished or became usable</span>. Nothing is counted from deleted transcripts, unconfigured sources or other machines.</p>
 <p>A group is a lead and everything it started. An agent counts for its project, or its lead when no project is recorded. Each channel's line width uses its own units; dot positions mean nothing.</p>
 <p>Typical days are medians across full days. The split divides two comparison periods; it does not prove cause. Weeks run Monday to Sunday, UTC; the newest is incomplete.</p>
 <p data-if="hasLandings">The model a commit names need not have written every line. A landing is work traced to a main branch.</p>
-<p data-if="hasQueue">Reviews belong to their jobs. Other queue jobs follow their repository, then their caller, or form a batch.</p>
+<p data-if="hasQueue">A review joins the job it reviews. Any other queue job joins the job or session that asked for it, or forms a batch.</p>
 <p data-if="mapJobs">The map counts <span data-f="mapJobs"></span> queue jobs, against <span data-f="jobs"></span> the queue records: it leaves out jobs never marked done<span data-if="mapOlder"> and adds older ones from log files</span>.</p>
 <p data-if="queuedFrom">Queue waits start with jobs queued from <span data-f="queuedFrom"></span>.</p>
 <p data-if="shortReplay">The replay starts on <span data-f="replayFrom"></span>, after the first records.</p>

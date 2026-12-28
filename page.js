@@ -160,7 +160,8 @@ function initPage() {
         Object.keys(r.jobs).forEach((k) => { jobs[k] = (jobs[k] || 0) + r.jobs[k]; });
       });
       const most = seen * 2 > s[1] ? Object.keys(jobs).sort((a, b) => { return jobs[b] - jobs[a]; })[0] : "";
-      const span = from === to ? date(from) : date(from).split(" ")[1] === date(to).split(" ")[1] ? date(from).split(" ")[0] + "–" + date(to) : date(from) + "–" + date(to);
+      const years = from && to && from.length > 5 && from.slice(0, 4) !== to.slice(0, 4); // full dates, not "12-15"
+      const span = from === to ? date(from) : from && to && from.slice(0, -3) === to.slice(0, -3) ? date(from).split(" ")[0] + "–" + date(to) : date(from, years) + "–" + date(to, years);
       return (best.n * 2 > s[1] ? best.team : "Several teams") + (WORKED[most] ? ", " + WORKED[most] : "") + (from ? ", " + span : "");
     };
     $("top").innerHTML = bars(list.map((s) => { return [told(s), [[s[1], fmt(s[1]), "is-ink"]]]; }), list.length ? list[0][1] : 1);
