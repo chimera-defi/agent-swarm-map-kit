@@ -85,6 +85,24 @@ def test_rebuild_drops_the_old_bundle_and_caches_are_private(tmp_path):
     assert not list((tmp_path / ".cache").glob("*.json"))
 
 
+def test_names_build_folder_is_private_before_writing(tmp_path, monkeypatch):
+    import public_page
+    import swarmmap
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["swarmmap.py", "build", "--sample", "--names"])
+    modes = []
+    original = public_page.copy_page
+
+    def spy(outdir, source=None, names=False):
+        modes.append(os.stat(outdir).st_mode & 0o777)
+        original(outdir, source, names)
+
+    monkeypatch.setattr(public_page, "copy_page", spy)
+    assert swarmmap.main() == 0
+    assert modes == [0o700]
+    assert (tmp_path / "out/local").stat().st_mode & 0o777 == 0o700
+
+
 def test_sample_build_runs_no_git_on_configured_folders(tmp_path):
     cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
     (tmp_path / "projects/app/.git").mkdir(parents=True)
