@@ -29,12 +29,12 @@ function mountReplay(root) {
     '<button class="fl-btn" id="rp-fast" type="button" aria-pressed="false">Faster</button><button class="fl-btn" id="rp-all" type="button">Whole period</button></div>';
   const stage = '<div class="rp-stage"><canvas id="rp-swarm" tabindex="0" role="img" aria-label="Dots for groups of agents, clustered by team, joined by message lines"></canvas><div class="rp-tip" id="rp-tip" hidden></div></div>';
   screen.insertAdjacentHTML('beforeend', bar + stage +
-    '<p class="rp-scope small"><strong>All teams.</strong> The charts and totals below do not change when a team is picked.</p><div class="rp-charts">' + chartBox('Runs started', 'c-agents') + chartBox('Tokens by provider', 'c-tokens') + chartBox('Provider share', 'c-share') + '</div>' +
+    '<div class="rp-charts">' + chartBox('Runs started', 'c-agents') + chartBox('Tokens by provider', 'c-tokens') + chartBox('Provider share', 'c-share') + '</div>' +
     '<ul class="rp-stats" id="rp-stats"></ul><p class="rp-source small" id="rp-source"></p>');
   root.insertAdjacentHTML('beforeend',
     part('Team key', '<ul class="rp-legend" id="rp-legend"></ul>') +
     part('Chart keys', '<div class="rp-keys" id="rp-keys"></div>') +
-    '<details class="rp-part rp-more" open><summary>Week by week, all teams</summary><div class="rp-scroll scroll"><table class="rp-weeks" id="rp-weeks"></table></div></details>' +
+    '<details class="rp-part rp-more" open><summary>Week by week</summary><div class="rp-scroll scroll"><table class="rp-weeks" id="rp-weeks"></table></div></details>' +
     part('Notes', '<p class="rp-note small rp-about" id="rp-note"></p>'));
   // a record with c stands for c groups alike; they follow the others, so the links' indices hold
   const groups = [];
@@ -306,7 +306,7 @@ function mountReplay(root) {
       w.tokens += day.tokens; w.claude += day.use.Claude || 0;
       providers.forEach((p) => { if (day.use[p]) w.used[p] = 1; });
     });
-    const heads2 = ['Week from', 'Runs started', 'New groups', 'Runs per new group', 'Largest group open', 'Messages between groups'];
+    const heads2 = ['Week', 'Runs', 'New groups', 'Runs/group', 'Largest group', 'Messages'];
     if (providers.length) heads2.push('Tokens', 'Claude share', 'Providers');
     $('weeks').innerHTML = '<tr>' + heads2.map((h) => { return '<th>' + h + '</th>'; }).join('') + '</tr>' +
       rows.map((r) => {
@@ -316,18 +316,18 @@ function mountReplay(root) {
       }).join('');
     const day = function (d) { return window.DAY.day(d, true); };
     const to = day(D.study.to) + (D.study.partial ? ' (part of that day)' : '');
-    $('source').textContent = (D.study.to ? 'Token usage through ' + to + '. ' : '') + 'Runs counted on ' + day(D.as_of) + '.';
-    $('note').textContent = 'Runs outside the replay window are left out. Runs and messages are counted from records kept locally; early weeks have thinner records. Days are UTC. A group is open from its first record to its last.' + (providers.length ? ' Token figures are the daily figures of the included usage series, including cached input. Where there is no measure for a provider on a day, that provider shows no tokens.' : '');
+    $('source').textContent = (D.study.to ? 'Token usage through ' + to + '. ' : '') + 'Counted on ' + day(D.as_of) + '.';
+    $('note').textContent = 'Runs outside the replay window are left out; days are UTC.' + (providers.length ? ' Token figures include cached input; gaps mean missing data.' : '');
   }
 
   function stats() {
     let list;
     if (at >= N) {
       const msgs = days.reduce((s, x) => { return s + x.msgs; }, 0), tok = days.reduce((s, x) => { return s + x.tokens; }, 0);
-      list = [[fmt(total), 'runs'], [fmt(E), 'groups'], [fmt(msgs), 'messages between groups'], [big(tok), 'tokens']];
+      list = [[fmt(total), 'runs'], [fmt(E), 'groups'], [fmt(msgs), 'messages'], [big(tok), 'tokens']];
     } else {
       const x = days[at];
-      list = [[fmt(x.started), 'runs started'], [fmt(x.groups), 'groups at work'], [fmt(x.msgs), 'messages between groups'], [big(x.tokens), 'tokens'], [fmt(cum[at].reduce((s, n) => { return s + n; }, 0)), 'runs so far']];
+      list = [[fmt(x.started), 'runs started'], [fmt(x.groups), 'groups at work'], [fmt(x.msgs), 'messages'], [big(x.tokens), 'tokens'], [fmt(cum[at].reduce((s, n) => { return s + n; }, 0)), 'runs so far']];
     }
     if (!providers.length) list = list.filter(item => item[1] !== 'tokens');
     canvas.setAttribute('aria-label', 'Dots for groups of agents by team, joined by message lines. ' + $('when').textContent + ': ' + list.map((s) => { return s[0] + ' ' + s[1]; }).join(', ') + '. Arrow keys change the day.');

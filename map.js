@@ -916,7 +916,7 @@ function initMap() {
     $("legend").innerHTML = items.map((r) => {
       return '<li><i class="asm-c-' + r[0] + '"></i><b>' + esc(r[1]) + "</b>" + (r[2] ? "<small>" + esc(r[2]) + "</small>" : "") + "</li>";
     }).join("");
-    $("keys").innerHTML = '<li><i class="asm-c-pulse"></i>1 dot = ' + window.MAP_DOT + '</li><li><i class="asm-stroke asm-stroke--you"></i>your typed messages</li><li><i class="asm-stroke"></i>traffic, wider is more</li><li class="asm-hint">Only the main lines. Pick a name for more.</li>';
+    $("keys").innerHTML = '<li><i class="asm-c-pulse"></i>1 dot = ' + window.MAP_DOT + '</li><li><i class="asm-stroke asm-stroke--you"></i>your typed messages</li><li><i class="asm-stroke"></i>wider lines mean more traffic</li><li class="asm-hint">Main lines only.</li>';
   }
   renderLegend();
 

@@ -82,6 +82,7 @@ function initPage() {
   when("batched", top.batched > 0);
   hide("finished", !hasQueue);
   hide("tokens", !tokensOk);
+  when("hasTokens", tokensOk);
   hide("talk", !(FLOW.surfaces || []).some((s) => { return s.n && s.n[0] > 0; }));
 
   // ---- the first picture: a column a day, agent runs above, bus messages below ----
@@ -102,8 +103,8 @@ function initPage() {
     const mail = [["bus_automated", "From scripts and timers"], ["bus_other", "From everyone else"]].filter((r) => { return d[r[0]].some((n) => { return n > 0; }); });
     const axis = '<ol class="day-axis" aria-hidden="true">' + d.days.map((x, i) => { return "<li>" + (i === 0 || x === split || i === d.days.length - 1 ? "<span>" + date(x) + "</span>" : "") + "</li>"; }).join("") + "</ol>";
     const all = runs.concat(mail);
-    $("daily").innerHTML = "<h3>" + (d.days.length) + " days, either side of the split</h3>" +
-      '<p class="small">Daily agent runs' + (mail.length ? ", and below, on the same days, bus messages from scripts and timers and from everyone else" : "") + '. The vertical line marks the split between the two periods.</p>' +
+    $("daily").innerHTML = "<h3>Daily runs around the split</h3>" +
+      '<p class="small">' + (mail.length ? "Agent runs and bus messages by day" : "Agent runs by day") + '; the line marks the split.</p>' +
       legend(runs.map((r) => { return ["s-" + r[0], r[1]]; })) +
       columns(d, runs.map((r) => { return r[0]; }), runs.map((r) => { return r[1]; }), "Agent runs") + axis +
       (mail.length ? legend(mail.map((r) => { return ["s-" + r[0], r[1]]; })) +
@@ -150,7 +151,7 @@ function initPage() {
     const told = function (s) {
       const rows = (found[s[0]] || []).filter((r) => { return r.n <= s[1]; });
       const best = rows.slice().sort((a, b) => { return b.n - a.n; })[0], jobs = {};
-      if (!best) return "A lead and its helpers";
+      if (!best) return "Lead and helpers";
       let seen = 0, from = best.from, to = best.to;
       rows.forEach((r) => {
         seen += r.n;
@@ -159,7 +160,8 @@ function initPage() {
         Object.keys(r.jobs).forEach((k) => { jobs[k] = (jobs[k] || 0) + r.jobs[k]; });
       });
       const most = seen * 2 > s[1] ? Object.keys(jobs).sort((a, b) => { return jobs[b] - jobs[a]; })[0] : "";
-      return (best.n * 2 > s[1] ? best.team : "Work for several teams") + (WORKED[most] ? ", mostly " + WORKED[most] : "") + (from ? ", " + (from === to ? date(from) : date(from) + " to " + date(to)) : "");
+      const span = from === to ? date(from) : date(from).split(" ")[1] === date(to).split(" ")[1] ? date(from).split(" ")[0] + "–" + date(to) : date(from) + "–" + date(to);
+      return (best.n * 2 > s[1] ? best.team : "Several teams") + (WORKED[most] ? ", " + WORKED[most] : "") + (from ? ", " + span : "");
     };
     $("top").innerHTML = bars(list.map((s) => { return [told(s), [[s[1], fmt(s[1]), "is-ink"]]]; }), list.length ? list[0][1] : 1);
   }
@@ -178,8 +180,8 @@ function initPage() {
     const draw = function (l) {
       return bars(l.map((t) => { return [t.label, [[t.out, "sent " + fmt(t.out), "is-ink"], [t.in, "received " + fmt(t.in), "is-line"]]]; }), max);
     };
-    $("routes").innerHTML = legend([["k-ink", "Sent: team to bus"], ["k-line", "Received: bus to team"]]) +
-      '<div class="routes"><div><h4>Teams</h4>' + draw(shown) + "</div><div><h4>Senders with no team</h4>" + draw(outside) + "</div></div>";
+    $("routes").innerHTML = legend([["k-ink", "Sent"], ["k-line", "Received"]]) +
+      '<div class="routes"><div><h4>Teams</h4>' + draw(shown) + "</div><div><h4>No team</h4>" + draw(outside) + "</div></div>";
   }
   renderRoutes();
 
