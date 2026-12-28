@@ -658,6 +658,38 @@ class NeutralLockTest(unittest.TestCase):
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             self.assertEqual(os.stat(path + ".lock").st_mode & 0o777, 0o600)
 
+    def test_temp_and_lock_files_do_not_follow_planted_symlinks(self):
+        with tempfile.TemporaryDirectory() as d:
+            victim = os.path.join(d, "victim.txt")
+            with open(victim, "w") as fh:
+                fh.write("ORIGINAL")
+            os.chmod(victim, 0o644)
+            path = os.path.join(d, "neutral.json")
+            os.symlink(victim, "%s.tmp.%d" % (path, os.getpid()))
+            extract._write_json_map(path, {"hidden-demo": 1})
+            self.assertEqual(open(victim).read(), "ORIGINAL")
+            os.symlink(victim, path + ".lock")
+            with self.assertRaises(OSError):
+                with extract._map_lock(path):
+                    pass
+            self.assertEqual(os.stat(victim).st_mode & 0o777, 0o644)
+            self.assertEqual(open(victim).read(), "ORIGINAL")
+        with tempfile.TemporaryDirectory() as d:
+            victim = os.path.join(d, "victim.txt")
+            with open(victim, "w") as fh:
+                fh.write("ORIGINAL")
+            cache = os.path.join(d, "cache", "transcripts-v1.json")
+            os.makedirs(os.path.dirname(cache))
+            os.symlink(victim, "%s.tmp.%d" % (cache, os.getpid()))
+            log = os.path.join(d, "log.jsonl")
+            with open(log, "w") as fh:
+                fh.write("x")
+            got = extract.scan_cached({"cache": os.path.join(d, "cache", "transcripts.json")},
+                                      "transcripts", 1, lambda p: {"ok": True}, [log])
+            self.assertEqual(got[0][log], {"ok": True})
+            self.assertEqual(open(victim).read(), "ORIGINAL")
+            self.assertEqual(os.stat(cache).st_mode & 0o777, 0o600)
+
     def test_parallel_writers_give_each_name_its_own_number(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "neutral.json")
