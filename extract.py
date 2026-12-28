@@ -16,6 +16,7 @@ import re
 import shutil
 import sqlite3
 import subprocess
+import tempfile
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -101,17 +102,19 @@ def _write_json_map(path, known):
     os.makedirs(folder, mode=0o700, exist_ok=True)
     with contextlib.suppress(OSError):
         os.chmod(folder, 0o700)
-    tmp = "%s.tmp.%d" % (path, os.getpid())
+    tmp = None
     try:
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + ".tmp.", dir=folder)
         with os.fdopen(fd, "w") as fh:
             json.dump(known, fh)
         os.replace(tmp, path)
+        tmp = None
         with contextlib.suppress(OSError):
             os.chmod(path, 0o600)
     finally:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
+        if tmp:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp)
 
 
 @contextlib.contextmanager
@@ -122,8 +125,9 @@ def _map_lock(path):
     with contextlib.suppress(OSError):
         os.chmod(folder, 0o700)
     with contextlib.suppress(OSError):
-        os.chmod(path, 0o600)
-    fd = os.open(path + ".lock", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        if not os.path.islink(path):
+            os.chmod(path, 0o600)
+    fd = os.open(path + ".lock", os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
     with contextlib.suppress(OSError):
         os.fchmod(fd, 0o600)
     with os.fdopen(fd, "a") as fh:
@@ -815,6 +819,13 @@ def scan_cached(paths, name, version, scan, files):
     """-> {path: scan(path)}, how many were read now. A transcript is read once per mtime and size;
     results stay in .cache/<name>-v<version>.json."""
     cache_path = os.path.join(os.path.dirname(paths["cache"]), "%s-v%d.json" % (name, version))
+    folder = os.path.dirname(cache_path)
+    if folder and os.path.isdir(folder) and not os.path.islink(folder):
+        with contextlib.suppress(OSError):
+            os.chmod(folder, 0o700)
+    if os.path.isfile(cache_path) and not os.path.islink(cache_path):
+        with contextlib.suppress(OSError):
+            os.chmod(cache_path, 0o600)
     try:
         with open(cache_path) as fh:
             cache = json.load(fh)
@@ -834,11 +845,19 @@ def scan_cached(paths, name, version, scan, files):
         os.makedirs(folder, mode=0o700, exist_ok=True)
         with contextlib.suppress(OSError):
             os.chmod(folder, 0o700)
-        tmp = cache_path + ".tmp.%d" % os.getpid()
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as fh:
-            json.dump(cache, fh, separators=(",", ":"))
-        os.replace(tmp, cache_path)
+        tmp = None
+        try:
+            fd, tmp = tempfile.mkstemp(prefix=os.path.basename(cache_path) + ".tmp.", dir=folder)
+            with os.fdopen(fd, "w") as fh:
+                json.dump(cache, fh, separators=(",", ":"))
+            os.replace(tmp, cache_path)
+            tmp = None
+            with contextlib.suppress(OSError):
+                os.chmod(cache_path, 0o600)
+        finally:
+            if tmp:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp)
 
     saved = time.time()
     with Pool(3) if sum(stamp[p][1] for p in todo) > 5e7 else contextlib.nullcontext() as pool:
