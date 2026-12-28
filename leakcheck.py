@@ -31,16 +31,12 @@ def shipped_text():
 
 
 def identities():
-    """This machine's host and user name. A login that is an ordinary word of the page (say "agents")
-    would flag every build, so such a name is not checked; home paths still are."""
-    own = None
+    """Whole-word patterns for this machine's host and user name."""
     for rule, name in (("hostname", socket.gethostname()), ("username", getpass.getuser())):
         if not name:
             continue
         rx = re.compile(r"(?<!\w)" + re.escape(name) + r"(?!\w)", re.I)
-        own = shipped_text() if own is None else own
-        if not rx.search(own):
-            yield rule, rx
+        yield rule, rx
 
 
 RULES = (
@@ -88,11 +84,21 @@ def identity_text(text, patterns):
 def find(text):
     """-> sorted (line number, rule) pairs. The whole text is scanned, so a shape split over lines still hits."""
     hits = {(text.count("\n", 0, m.start()) + 1, rule) for rule, rx in RULES for m in rx.finditer(text)}
+    for rx in extract.PRIVATE:
+        for match in rx.finditer(text):
+            hits.add((text.count("\n", 0, match.start()) + 1, "name"))
     patterns = list(identities())
-    values = identity_text(text, patterns)
-    for rule, rx in [*(("name", r) for r in extract.PRIVATE), *patterns]:
-        for match in rx.finditer(text if rule == "name" else values):
-            hits.add((text.count("\n", 0, match.start()) + 1, rule))
+    shipped = {line.strip() for line in shipped_text().splitlines()}
+    lines = text.split("\n")
+    for number, line in enumerate(identity_text(text, patterns).split("\n"), 1):
+        # bundle() puts each map assignment on its own line after <script>.
+        if number > 1 and lines[number - 2] == "<script>":
+            line = identity_text(line, patterns)
+        if lines[number - 1].strip() in shipped:
+            continue
+        for rule, rx in patterns:
+            if rx.search(line):
+                hits.add((number, rule))
     return sorted(hits)
 
 

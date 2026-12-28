@@ -88,9 +88,11 @@ def test_worktrees_of_one_masked_project_are_one_project():
     assert teams.place_agents(nodes, dict.fromkeys(nodes, teams.UNKNOWN))[0] == dict.fromkeys(nodes, "research")
 
 
-def test_every_team_has_one_public_line_and_a_clear_label():
+def test_every_team_has_one_public_line_and_a_clear_label(monkeypatch):
     import export_public
     import leakcheck
+    # The labels say "team" and "Agents"; on a machine with such a login that is a real hit, not what this tests.
+    monkeypatch.setattr(leakcheck.getpass, "getuser", lambda: "zq-person")
     keys = {key for key, _label, _rx in teams.GROUPS} | {teams.RESEARCH, teams.NO_TEAM[0]}
     assert keys == set(teams.ABOUT)
     labels = [label for _key, label, _rx in teams.GROUPS] + [teams.TAIL_LABEL, teams.NO_TEAM[1]]

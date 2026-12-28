@@ -80,10 +80,14 @@ if __name__ == "__main__":
     unittest.main()
 
 
-def test_a_login_that_is_a_page_word_is_not_checked(monkeypatch):
-    import leakcheck
+def test_page_words_still_flag_data(monkeypatch):
+    monkeypatch.setattr(leakcheck.getpass, "getuser", lambda: "max")
+    monkeypatch.setattr(leakcheck.socket, "gethostname", lambda: "agents")
+    assert leakcheck.find("by max\nby agents") == [(1, "username"), (2, "hostname")]
+    assert leakcheck.check_text('window.FLOW = {"label":"max"};') == ["username"]
 
-    monkeypatch.setattr(leakcheck.getpass, "getuser", lambda: "agents")
-    assert "username" not in [rule for rule, _ in leakcheck.identities()]
-    monkeypatch.setattr(leakcheck.getpass, "getuser", lambda: "zq-person")
-    assert leakcheck.check_text("by zq-person") == ["username"]
+
+def test_only_the_whole_shipped_line_is_exempt(monkeypatch):
+    monkeypatch.setattr(leakcheck.getpass, "getuser", lambda: "max")
+    line = next(s for s in leakcheck.shipped_text().splitlines() if "max-width" in s)
+    assert leakcheck.find(f"  {line}  \n{line} by max") == [(2, "username")]
