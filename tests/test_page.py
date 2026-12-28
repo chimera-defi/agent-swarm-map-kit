@@ -58,6 +58,12 @@ class SourceTest(unittest.TestCase):
         self.assertNotIn("media/", page)
         self.assertNotIn("asm-demos", page)
 
+    def test_without_scripts_none_of_the_three_visuals_or_their_links_show(self):
+        page = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+        rule = re.search(r"<noscript><style>(.*?)</style></noscript>", page, re.S).group(1)
+        for sel in ("#map-view", "#replay", "#mycelium", '[href="#replay"]', '[href="#mycelium"]'):
+            self.assertIn(sel, rule)
+
 
 class SamplePageTest(unittest.TestCase):
     def test_sample_builds_and_bundle_is_self_contained(self):

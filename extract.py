@@ -99,12 +99,16 @@ def _read_json_map(path):
 def _write_json_map(path, known):
     folder = os.path.dirname(path) or "."
     os.makedirs(folder, mode=0o700, exist_ok=True)
+    with contextlib.suppress(OSError):
+        os.chmod(folder, 0o700)
     tmp = "%s.tmp.%d" % (path, os.getpid())
     try:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as fh:
             json.dump(known, fh)
         os.replace(tmp, path)
+        with contextlib.suppress(OSError):
+            os.chmod(path, 0o600)
     finally:
         with contextlib.suppress(OSError):
             os.unlink(tmp)
@@ -113,8 +117,16 @@ def _write_json_map(path, known):
 @contextlib.contextmanager
 def _map_lock(path):
     """One writer at a time across worktrees: two refreshes must not give two names the same number."""
-    os.makedirs(os.path.dirname(path) or ".", mode=0o700, exist_ok=True)
-    with open(path + ".lock", "a") as fh:
+    folder = os.path.dirname(path) or "."
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    with contextlib.suppress(OSError):
+        os.chmod(folder, 0o700)
+    with contextlib.suppress(OSError):
+        os.chmod(path, 0o600)
+    fd = os.open(path + ".lock", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    with contextlib.suppress(OSError):
+        os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "a") as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
         yield
 

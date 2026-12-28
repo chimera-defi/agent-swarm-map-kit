@@ -2,6 +2,7 @@
 and checks counting, dedupe, folding, edges and the output contract."""
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -636,6 +637,27 @@ class LayoutTest(unittest.TestCase):
 
 
 class NeutralLockTest(unittest.TestCase):
+    def test_an_old_name_map_folder_and_files_are_made_private(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = os.path.join(d, "shared")
+            os.makedirs(folder)
+            path = os.path.join(folder, "neutral.json")
+            with open(path, "w") as fh:
+                json.dump({"hidden-demo": 1}, fh)
+            with open(path + ".lock", "w"):
+                pass
+            for p in (folder, path, path + ".lock"):
+                os.chmod(p, 0o755 if p == folder else 0o644)
+            old = os.umask(0o022)
+            try:
+                with mock.patch.object(extract, "PRIVATE", [re.compile("hidden")]):
+                    self.assertEqual(extract.neutralize("hidden-demo", path), "research-1")
+            finally:
+                os.umask(old)
+            self.assertEqual(os.stat(folder).st_mode & 0o777, 0o700)
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+            self.assertEqual(os.stat(path + ".lock").st_mode & 0o777, 0o600)
+
     def test_parallel_writers_give_each_name_its_own_number(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "neutral.json")
