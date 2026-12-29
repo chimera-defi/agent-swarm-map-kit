@@ -467,6 +467,7 @@ def parse_crss_sends(cmd):
     clean = _heredocs(cmd or "")[0]
     env = {}
     loop_vars = {}
+    open_vars = []
     out = []
 
     def passes(*texts):
@@ -492,6 +493,7 @@ def parse_crss_sends(cmd):
                             vals.extend(x for x, in passes(v) if x and "$" not in x)
                         if vals:
                             loop_vars[var] = vals
+                        open_vars.append(var)
                         break
             for i, (kind, val) in enumerate(seg):
                 if kind != "word":
@@ -551,8 +553,12 @@ def parse_crss_sends(cmd):
                     if not re.match(r"^[A-Za-z0-9_.-]+$", name):
                         name = ""  # only the running shell knew who: one message, nobody named
                     out.append({"name": name, "kind": kind, "value": value})
-            if any(k == "word" and v == "done" for k, v in seg):
-                loop_vars.clear()
+            ndone = sum(1 for k, v in seg if k == "word" and v == "done")
+            for _ in range(ndone):
+                if open_vars:
+                    var = open_vars.pop()
+                    if var not in open_vars:
+                        loop_vars.pop(var, None)
     walk(_shell_segments(clean))
     return out
 
