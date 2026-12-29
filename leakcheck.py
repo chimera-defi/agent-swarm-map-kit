@@ -40,9 +40,9 @@ def identities():
 
 
 RULES = (
-    ("home-path", re.compile(r"/home/|/Users/|/root/|[A-Za-z]:\\{1,2}Users\\{1,2}")),
+    ("home-path", re.compile(r"/home/|/Users/|/root/|[A-Za-z]:\\{1,2}Users\\{1,2}", re.I)),
     # Anything that looks like an address, cut short or not, except the map's one random-number constant.
-    ("0x-address", re.compile(r"0x(?!6D2B79F5(?![0-9a-fA-F]))[0-9a-fA-F]{4,}")),
+    ("0x-address", re.compile(r"0[xX](?!6[Dd]2[Bb]79[Ff]5(?![0-9a-fA-F]))[0-9a-fA-F]{4,}")),
     ("key-shape", re.compile(
         r"\bsk-[A-Za-z0-9_-]{8,}"
         r"|\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{10,}"
