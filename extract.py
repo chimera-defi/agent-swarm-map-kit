@@ -468,6 +468,7 @@ def parse_crss_sends(cmd):
     env = {}
     loop_vars = {}
     open_vars = []
+    loops = []
     out = []
 
     def passes(*texts):
@@ -482,6 +483,10 @@ def parse_crss_sends(cmd):
     def walk(segs):
         for seg in segs:
             words = [v for k, v in seg if k == "word"]
+            _keys = {"do", "then", "else", "elif", "fi", "done", "in", "!", "{", "}", "case", "esac"}
+            _first = next((v for k, v in seg if k == "word" and v not in _keys), None)
+            if _first in ("while", "until"):
+                loops.append("w")
             if "for" in words:
                 for i in range(len(seg) - 2):
                     if seg[i] == ("word", "for") and seg[i + 1][0] == "word" and seg[i + 2] == ("word", "in"):
@@ -494,6 +499,7 @@ def parse_crss_sends(cmd):
                         if vals:
                             loop_vars[var] = vals
                         open_vars.append(var)
+                        loops.append("f")
                         break
             for i, (kind, val) in enumerate(seg):
                 if kind != "word":
@@ -562,10 +568,15 @@ def parse_crss_sends(cmd):
                 return not prev or not (prev[-1][1][0] in "<>" or "&>" in prev[-1][1])
             ndone = sum(1 for i, tk in enumerate(seg) if closer(i, tk))
             for _ in range(ndone):
+                if loops and loops[-1] == "w":
+                    loops.pop()
+                    continue
                 if open_vars:
                     var = open_vars.pop()
                     if var not in open_vars:
                         loop_vars.pop(var, None)
+                if loops:
+                    loops.pop()
     walk(_shell_segments(clean))
     return out
 
