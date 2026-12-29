@@ -553,7 +553,14 @@ def parse_crss_sends(cmd):
                     if not re.match(r"^[A-Za-z0-9_.-]+$", name):
                         name = ""  # only the running shell knew who: one message, nobody named
                     out.append({"name": name, "kind": kind, "value": value})
-            ndone = sum(1 for k, v in seg if k == "word" and v == "done")
+            def closer(i, tk):
+                if tk != ("word", "done"):
+                    return False
+                prev = seg[:i]
+                if not all(t[0] == "op" for t in prev):
+                    return False
+                return not prev or not (prev[-1][1][0] in "<>" or "&>" in prev[-1][1])
+            ndone = sum(1 for i, tk in enumerate(seg) if closer(i, tk))
             for _ in range(ndone):
                 if open_vars:
                     var = open_vars.pop()

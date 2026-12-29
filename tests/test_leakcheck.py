@@ -53,6 +53,7 @@ class LeakCheckTest(unittest.TestCase):
             self.assertIn("username", leakcheck.check_text("zq-person"))
             self.assertIn("username", leakcheck.check_text('window.FLOW = {"label":"zq-person"};'))
         self.assertIn("0x-address", leakcheck.check_text("0x6D2B79F5ab"))
+        self.assertIn("key-shape", leakcheck.check_text('"password":"secret123456"'))
 
     def test_a_shape_split_over_lines_still_fails(self):
         code, out = self.run_check("first\ntotal $\n2500\n")
