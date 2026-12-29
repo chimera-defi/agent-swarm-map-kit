@@ -64,6 +64,12 @@ class SourceTest(unittest.TestCase):
         for sel in ("#map-view", "#replay", "#mycelium", '[href="#replay"]', '[href="#mycelium"]'):
             self.assertIn(sel, rule)
 
+    def test_replay_only_blocks_start_hidden_when_a_data_file_is_missing(self):
+        page = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+        for key in ("shortReplay", "lone", "hasProviders"):
+            for tag in re.findall(r"<[^>]*data-if=\"" + key + r"\"[^>]*>", page):
+                self.assertIn(" hidden", tag, tag)
+
 
 class SamplePageTest(unittest.TestCase):
     def test_sample_builds_and_bundle_is_self_contained(self):
