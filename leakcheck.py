@@ -49,10 +49,11 @@ RULES = (
         r"|\bgithub_pat_[A-Za-z0-9_]{10,}"
         r"|\bAKIA[0-9A-Z]{12,}"
         r"|\bxox[baprs]-[A-Za-z0-9-]{8,}"
-        r"|\b(?:api[_-]?key|secret|password)\s*['\"]?\s*[:=]\s*['\"]?[A-Za-z0-9_\-]{8,}")),
+        r"|(?<![A-Za-z0-9_])(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|secret|password)"
+        r"(?:[_-][A-Za-z0-9]+)*(?![A-Za-z0-9_])\s*['\"]?\s*[:=]\s*['\"]?\s*[A-Za-z0-9_\-]{8,}", re.I)),
     ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
     ("ipv4", re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")),
-    ("money", re.compile(r"[$€£¥]\s?\d|\b\d[\d,.]*\s?(?:USD|EUR|GBP|USDC|USDT)\b")),
+    ("money", re.compile(r"[$€£¥]\s?\d|\b\d[\d,.]*\s?(?:USD|EUR|GBP|USDC|USDT)\b", re.I)),
 )
 
 
@@ -81,12 +82,24 @@ def identity_text(text, patterns):
     return re.sub(r'"(?:[^"\\]|\\.)*"', value, text)
 
 
+def _alt(text):
+    """\\uXXXX escapes decoded, except line breaks, so a private shape hidden behind an escape still hits."""
+    def rep(match):
+        code = match.group(1)
+        return chr(int(code, 16)) if code.lower() not in ("000a", "000d") else match.group(0)
+    return re.sub(r"\\u([0-9a-fA-F]{4})", rep, text)
+
+
 def find(text):
     """-> sorted (line number, rule) pairs. The whole text is scanned, so a shape split over lines still hits."""
     hits = {(text.count("\n", 0, m.start()) + 1, rule) for rule, rx in RULES for m in rx.finditer(text)}
+    alt = _alt(text)
+    hits |= {(alt.count("\n", 0, m.start()) + 1, rule) for rule, rx in RULES for m in rx.finditer(alt)}
     for rx in extract.PRIVATE:
         for match in rx.finditer(text):
             hits.add((text.count("\n", 0, match.start()) + 1, "name"))
+        for match in rx.finditer(alt):
+            hits.add((alt.count("\n", 0, match.start()) + 1, "name"))
     patterns = list(identities())
     shipped = {line.strip() for line in shipped_text().splitlines()}
     lines = text.split("\n")
@@ -96,8 +109,9 @@ def find(text):
             line = identity_text(line, patterns)
         if lines[number - 1].strip() in shipped:
             continue
+        decoded = _alt(line)
         for rule, rx in patterns:
-            if rx.search(line):
+            if rx.search(line) or rx.search(decoded):
                 hits.add((number, rule))
     return sorted(hits)
 
