@@ -513,6 +513,15 @@ class CrssSendContinuationTest(unittest.TestCase):
         mid = extract.parse_crss_sends('crss send alpha-1 hello there this is a long message \\\n  for the test case')
         self.assertEqual(mid, one)
 
+    def test_nested_loop_without_list_keeps_outer_values(self):
+        got = extract.parse_crss_sends(
+            "for x in a b; do for y; do crss send $y hi; done; crss send $x after; done")
+        self.assertEqual(got, [
+            {"name": "", "kind": "text", "value": "hi"},
+            {"name": "a", "kind": "text", "value": "after"},
+            {"name": "b", "kind": "text", "value": "after"},
+        ])
+
 
 class NeutralMapPathTest(unittest.TestCase):
     def test_two_fresh_worktrees_share_labels_and_seed_the_new_map(self):
@@ -657,6 +666,29 @@ class NeutralLockTest(unittest.TestCase):
             self.assertEqual(os.stat(folder).st_mode & 0o777, 0o700)
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
             self.assertEqual(os.stat(path + ".lock").st_mode & 0o777, 0o600)
+
+    def test_folder_symlinks_are_not_followed(self):
+        with tempfile.TemporaryDirectory() as d:
+            victim = os.path.join(d, "victim")
+            os.makedirs(victim)
+            os.chmod(victim, 0o755)
+            map_dir = os.path.join(d, "map")
+            os.symlink(victim, map_dir)
+            with mock.patch.object(extract, "PRIVATE", [re.compile("hidden")]):
+                with self.assertRaises(OSError):
+                    extract.neutralize("hidden-demo", os.path.join(map_dir, "neutral.json"))
+            self.assertEqual(os.listdir(victim), [])
+            self.assertEqual(os.stat(victim).st_mode & 0o777, 0o755)
+            cache_dir = os.path.join(d, "cache")
+            os.symlink(victim, cache_dir)
+            log = os.path.join(d, "log.jsonl")
+            with open(log, "w") as fh:
+                fh.write("x")
+            got = extract.scan_cached({"cache": os.path.join(cache_dir, "transcripts.json")},
+                                      "transcripts", 1, lambda p: {"ok": True}, [log])
+            self.assertEqual(got[0][log], {"ok": True})
+            self.assertEqual(os.listdir(victim), [])
+            self.assertEqual(os.stat(victim).st_mode & 0o777, 0o755)
 
     def test_temp_and_lock_files_do_not_follow_planted_symlinks(self):
         with tempfile.TemporaryDirectory() as d:
