@@ -49,7 +49,8 @@ RULES = (
         r"|\bgithub_pat_[A-Za-z0-9_]{10,}"
         r"|\bAKIA[0-9A-Z]{12,}"
         r"|\bxox[baprs]-[A-Za-z0-9-]{8,}"
-        r"|\b(?:api[_-]?key|secret|password)\s*['\"]?\s*[:=]\s*['\"]?\s*[A-Za-z0-9_\-]{8,}", re.I)),
+        r"|(?<![A-Za-z0-9_])(?:[A-Za-z0-9]+[_-])*(?:api[_-]?key|secret|password)"
+        r"(?:[_-][A-Za-z0-9]+)*(?![A-Za-z0-9_])\s*['\"]?\s*[:=]\s*['\"]?\s*[A-Za-z0-9_\-]{8,}", re.I)),
     ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
     ("ipv4", re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")),
     ("money", re.compile(r"[$€£¥]\s?\d|\b\d[\d,.]*\s?(?:USD|EUR|GBP|USDC|USDT)\b", re.I)),

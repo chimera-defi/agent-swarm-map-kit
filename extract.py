@@ -97,11 +97,17 @@ def _read_json_map(path):
         return {}
 
 
-def _write_json_map(path, known):
-    folder = os.path.dirname(path) or "."
+def _private_folder(folder):
     os.makedirs(folder, mode=0o700, exist_ok=True)
+    if os.path.islink(folder):
+        raise OSError("refusing symlinked folder: %s" % folder)
     with contextlib.suppress(OSError):
         os.chmod(folder, 0o700)
+
+
+def _write_json_map(path, known):
+    folder = os.path.dirname(path) or "."
+    _private_folder(folder)
     tmp = None
     try:
         fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + ".tmp.", dir=folder)
@@ -121,9 +127,7 @@ def _write_json_map(path, known):
 def _map_lock(path):
     """One writer at a time across worktrees: two refreshes must not give two names the same number."""
     folder = os.path.dirname(path) or "."
-    os.makedirs(folder, mode=0o700, exist_ok=True)
-    with contextlib.suppress(OSError):
-        os.chmod(folder, 0o700)
+    _private_folder(folder)
     with contextlib.suppress(OSError):
         if not os.path.islink(path):
             os.chmod(path, 0o600)
@@ -851,6 +855,8 @@ def scan_cached(paths, name, version, scan, files):
         with contextlib.suppress(OSError):
             os.chmod(cache_path, 0o600)
     try:
+        if os.path.islink(folder) or os.path.islink(cache_path):
+            raise OSError
         with open(cache_path) as fh:
             cache = json.load(fh)
     except (OSError, ValueError):
@@ -867,6 +873,8 @@ def scan_cached(paths, name, version, scan, files):
     def save():
         folder = os.path.dirname(cache_path) or "."
         os.makedirs(folder, mode=0o700, exist_ok=True)
+        if os.path.islink(folder):
+            return
         with contextlib.suppress(OSError):
             os.chmod(folder, 0o700)
         tmp = None
