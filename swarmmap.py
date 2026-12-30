@@ -57,6 +57,9 @@ def main():
         if not (paths[key] and (path.is_file() if key == "bus_db" else path.is_dir())):
             print(f"{label} unavailable, skipped")
     out = Path("out/local") if args.names else public
+    for folder in (out, out.parent, Path(".cache")):
+        if folder.is_symlink():
+            parser.error("refusing symlinked folder: %s" % folder)
     # A rebuild starts empty: an old bundle or page file could still hold names since withdrawn.
     shutil.rmtree(out, ignore_errors=True)
     if args.names:
