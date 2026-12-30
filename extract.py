@@ -467,7 +467,7 @@ def parse_crss_sends(cmd):
     clean = _heredocs(cmd or "")[0]
     env = {}
     loop_vars = {}
-    open_vars = []
+    _missing = object()
     loops = []
     out = []
 
@@ -482,25 +482,25 @@ def parse_crss_sends(cmd):
 
     def walk(segs):
         for seg in segs:
-            words = [v for k, v in seg if k == "word"]
             _keys = {"do", "then", "else", "elif", "fi", "done", "in", "!", "{", "}", "case", "esac"}
-            _first = next((v for k, v in seg if k == "word" and v not in _keys), None)
+            _fi = next((i for i, (k, v) in enumerate(seg) if k == "word" and v not in _keys), None)
+            _first = seg[_fi][1] if _fi is not None else None
             if _first in ("while", "until"):
-                loops.append("w")
-            if "for" in words:
-                for i in range(len(seg) - 2):
-                    if seg[i] == ("word", "for") and seg[i + 1][0] == "word" and seg[i + 2] == ("word", "in"):
-                        var = seg[i + 1][1]
-                        vals = []
-                        for k, v in seg[i + 3:]:
+                loops.append(("w", None, None))
+            elif _first == "for":
+                var = None
+                vals = []
+                if _fi + 1 < len(seg) and seg[_fi + 1][0] == "word":
+                    var = seg[_fi + 1][1]
+                    if _fi + 2 < len(seg) and seg[_fi + 2] == ("word", "in"):
+                        for k, v in seg[_fi + 3:]:
                             if k != "word":
                                 break
                             vals.extend(x for x, in passes(v) if x and "$" not in x)
-                        if vals:
-                            loop_vars[var] = vals
-                        open_vars.append(var)
-                        loops.append("f")
-                        break
+                prev = loop_vars.get(var, _missing)
+                if vals and var is not None:
+                    loop_vars[var] = vals
+                loops.append(("f", var, prev))
             for i, (kind, val) in enumerate(seg):
                 if kind != "word":
                     continue
@@ -568,15 +568,14 @@ def parse_crss_sends(cmd):
                 return not prev or not (prev[-1][1][0] in "<>" or "&>" in prev[-1][1])
             ndone = sum(1 for i, tk in enumerate(seg) if closer(i, tk))
             for _ in range(ndone):
-                if loops and loops[-1] == "w":
-                    loops.pop()
+                if not loops:
                     continue
-                if open_vars:
-                    var = open_vars.pop()
-                    if var not in open_vars:
+                kind, var, prev = loops.pop()
+                if kind == "f" and var is not None:
+                    if prev is _missing:
                         loop_vars.pop(var, None)
-                if loops:
-                    loops.pop()
+                    else:
+                        loop_vars[var] = prev
     walk(_shell_segments(clean))
     return out
 
