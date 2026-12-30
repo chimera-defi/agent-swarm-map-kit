@@ -681,13 +681,18 @@ class NeutralLockTest(unittest.TestCase):
             self.assertEqual(os.stat(victim).st_mode & 0o777, 0o755)
             cache_dir = os.path.join(d, "cache")
             os.symlink(victim, cache_dir)
+            existing = os.path.join(victim, "transcripts-v1.json")
+            with open(existing, "w") as fh:
+                fh.write("{}")
+            os.chmod(existing, 0o644)
             log = os.path.join(d, "log.jsonl")
             with open(log, "w") as fh:
                 fh.write("x")
             got = extract.scan_cached({"cache": os.path.join(cache_dir, "transcripts.json")},
                                       "transcripts", 1, lambda p: {"ok": True}, [log])
             self.assertEqual(got[0][log], {"ok": True})
-            self.assertEqual(os.listdir(victim), [])
+            self.assertEqual(os.stat(existing).st_mode & 0o777, 0o644)
+            self.assertEqual(os.listdir(victim), ["transcripts-v1.json"])
             self.assertEqual(os.stat(victim).st_mode & 0o777, 0o755)
 
     def test_temp_and_lock_files_do_not_follow_planted_symlinks(self):
