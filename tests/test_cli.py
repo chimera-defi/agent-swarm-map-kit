@@ -164,3 +164,24 @@ def test_empty_claude_projects_source_does_not_scan_cwd(tmp_path):
     (tmp_path / "swarmmap.toml").write_text('[sources]\nclaude_projects = ""\n')
     result = subprocess.run([sys.executable, cli, "build"], cwd=tmp_path, text=True, capture_output=True)
     assert result.returncode == 2 and "Claude projects directory missing" in result.stderr
+
+
+def test_bundle_refuses_symlinked_output_and_outside_files(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    (victim / "index.html").write_text("<script src=\"secret.js\"></script>")
+    (victim / "secret.js").write_text("secret")
+    cwd = tmp_path / "linked"
+    (cwd / "out").mkdir(parents=True)
+    (cwd / "out/public").symlink_to(victim)
+    result = subprocess.run([sys.executable, cli, "bundle"], cwd=cwd, text=True, capture_output=True)
+    assert result.returncode != 0 and "refusing symlinked folder" in result.stderr
+    assert not (victim / "bundle.html").exists()
+    (cwd / "out/public").unlink()
+    page = cwd / "out/public"
+    page.mkdir()
+    (page / "index.html").write_text('<script src="%s"></script>' % (victim / "secret.js"))
+    result = subprocess.run([sys.executable, cli, "bundle"], cwd=cwd, text=True, capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "secret" not in (page / "bundle.html").read_text().replace("<script>\n\n</script>", "")
