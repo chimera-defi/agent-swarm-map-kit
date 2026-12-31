@@ -185,3 +185,7 @@ def test_bundle_refuses_symlinked_output_and_outside_files(tmp_path):
     result = subprocess.run([sys.executable, cli, "bundle"], cwd=cwd, text=True, capture_output=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "secret" not in (page / "bundle.html").read_text().replace("<script>\n\n</script>", "")
+    (page / "index.html").unlink()
+    (page / "index.html").symlink_to(victim / "secret.js")
+    result = subprocess.run([sys.executable, cli, "bundle"], cwd=cwd, text=True, capture_output=True)
+    assert result.returncode != 0 and "refusing symlinked asset" in result.stderr

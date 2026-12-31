@@ -127,7 +127,10 @@ def bundle(folder):
     out = folder / "bundle.html"
     if out.is_symlink():
         raise SystemExit("refusing symlinked asset: %s" % out)
-    html = (folder / "index.html").read_text(encoding="utf-8")
+    index = _inside(folder, "index.html")
+    if index is None:
+        raise SystemExit("refusing symlinked asset: %s" % (folder / "index.html"))
+    html = index.read_text(encoding="utf-8")
     html = re.sub(r'<link rel="preload"[^>]*>\n?', "", html)
 
     def style(match):
