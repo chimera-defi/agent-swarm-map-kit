@@ -6,6 +6,8 @@ Paste this into Claude Code:
 
 It reads your Claude Code logs on your own machine and draws your agents: who started whom, who wrote to whom, and how that changed over time.
 
+See one built this way: [the Chimeric Labs swarm map](https://chimericlabs.xyz/research/agent-swarm-map/).
+
 ## By hand
 
 You need macOS or Linux, [uv](https://docs.astral.sh/uv/) and a browser.
