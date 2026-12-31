@@ -4,6 +4,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 
 def test_private_build(tmp_path):
     cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
@@ -136,3 +138,22 @@ def test_symlinked_cache_and_output_folders_are_refused(tmp_path):
         assert result.returncode != 0 and "refusing symlinked folder" in result.stderr, result.stdout + result.stderr
         assert victim.stat().st_mode & 0o777 == 0o755
         assert list(victim.iterdir()) == []
+
+
+def test_symlinked_page_and_design_assets_are_refused(tmp_path, monkeypatch):
+    import public_page
+    import swarmmap
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    root = tmp_path / "root"
+    root.mkdir()
+    monkeypatch.setattr(public_page, "ROOT", str(root))
+    (root / "map.js").symlink_to(victim)
+    with pytest.raises(SystemExit):
+        swarmmap._refuse_symlinked_assets()
+    (root / "map.js").unlink()
+    design = root / "design"
+    design.mkdir()
+    (design / "leak.css").symlink_to(victim)
+    with pytest.raises(SystemExit):
+        swarmmap._refuse_symlinked_assets()

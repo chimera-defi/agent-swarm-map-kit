@@ -82,6 +82,7 @@ def main():
                               map_path=str(Path(temp) / "names.json"))
         if not data["total"]:
             parser.error("No sessions with replies found")
+        _refuse_symlinked_assets()
         result = public_page.build(out, source=temp, names=args.names)
     if args.names:
         for root, dirs, files in os.walk(out):
@@ -93,6 +94,21 @@ def main():
     if not result:
         print(f'{data["total"]} agents in {out}/data')
     return result
+
+
+def _refuse_symlinked_assets():
+    root = Path(public_page.ROOT)
+    for name in public_page.PAGE_FILES:
+        if (root / name).is_symlink():
+            raise SystemExit("refusing symlinked page asset: %s" % name)
+    design = root / "design"
+    if design.is_symlink():
+        raise SystemExit("refusing symlinked folder: %s" % design)
+    if design.is_dir():
+        for dp, dirs, files in os.walk(design):
+            for name in dirs + files:
+                if (Path(dp) / name).is_symlink():
+                    raise SystemExit("refusing symlinked asset: %s" % (Path(dp) / name))
 
 
 def bundle(folder):
