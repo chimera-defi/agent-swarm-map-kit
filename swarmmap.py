@@ -20,7 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     build = commands.add_parser("build")
-    build.add_argument("--from", dest="source", type=Path)
+    build.add_argument("--from", dest="source")
     build.add_argument("--sample", action="store_true", help="use the made-up sample logs")
     build.add_argument("--names", action="store_true", help="keep names in a local copy")
     commands.add_parser("open")
@@ -49,9 +49,10 @@ def main():
         # Sample logs only: none of this machine's sources are read.
         paths.update(codex_sessions="", codex_archived="", bus_db="", swarm=os.devnull, detect_sessions=False)
         os.environ.pop("TOKEN_STUDY_CSV", None)
-    source = args.source or Path(paths["claude_projects"])
-    if not args.sample and not source.expanduser().is_dir():
+    source = args.source if args.source is not None else paths["claude_projects"]
+    if not args.sample and not (source and Path(source).expanduser().is_dir()):
         parser.error("Claude projects directory missing. Use build --from DIR")
+    source = Path(source)
     for key, label in (("codex_sessions", "Codex"), ("bus_db", "Message bus"), ("swarm", "Job queue")):
         path = Path(paths[key])
         if not (paths[key] and (path.is_file() if key == "bus_db" else path.is_dir())):
@@ -111,14 +112,30 @@ def _refuse_symlinked_assets():
                     raise SystemExit("refusing symlinked asset: %s" % (Path(dp) / name))
 
 
+def _inside(folder, relative):
+    root = folder.resolve()
+    path = (folder / relative).resolve()
+    return path if path.is_relative_to(root) else None
+
+
 def bundle(folder):
     """Write one self-contained HTML page with every stylesheet, script and data file inlined."""
-    html = (folder / "index.html").read_text(encoding="utf-8")
+    folder = Path(folder)
+    for path in (folder, folder.parent):
+        if path.is_symlink():
+            raise SystemExit("refusing symlinked folder: %s" % path)
+    out = folder / "bundle.html"
+    if out.is_symlink():
+        raise SystemExit("refusing symlinked asset: %s" % out)
+    index = _inside(folder, "index.html")
+    if index is None:
+        raise SystemExit("refusing symlinked asset: %s" % (folder / "index.html"))
+    html = index.read_text(encoding="utf-8")
     html = re.sub(r'<link rel="preload"[^>]*>\n?', "", html)
 
     def style(match):
-        path = folder / match.group(1)
-        if not path.is_file():
+        path = _inside(folder, match.group(1))
+        if path is None or not path.is_file():
             return ""
         css = path.read_text(encoding="utf-8").replace("</style", "<\\/style")
         return "<style>\n" + css + "\n</style>"
@@ -127,15 +144,15 @@ def bundle(folder):
     html = html.replace('href="replay.html"', 'href="#replay"').replace('href="work.html"', 'href="#finished"')
     order = []
     for src in re.findall(r'<script src="([^"]+)"[^>]*></script>', html):
-        if (folder / src).is_file() and src not in order:
+        path = _inside(folder, src)
+        if path is not None and path.is_file() and src not in order:
             order.append(src)
     scripts = []
     for src in order:
-        code = (folder / src).read_text(encoding="utf-8").replace("</script", "<\\/script")
+        code = _inside(folder, src).read_text(encoding="utf-8").replace("</script", "<\\/script")
         scripts.append("<script>\n" + code + "\n</script>")
     html = re.sub(r'<script src="[^"]+"[^>]*></script>\n?', "", html)
     html = html.replace("</body>", "\n".join(scripts) + "\n</body>", 1)
-    out = folder / "bundle.html"
     out.write_text(html, encoding="utf-8")
     print(f"{out} written")
     return leakcheck.main([str(out)])
