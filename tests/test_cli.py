@@ -118,3 +118,21 @@ def test_sample_build_runs_no_git_on_configured_folders(tmp_path):
                             capture_output=True)
     assert result.returncode == 0, result.stdout + result.stderr
     assert not calls.exists() or str(tmp_path / "projects") not in calls.read_text(), calls.read_text()
+
+
+def test_symlinked_cache_and_output_folders_are_refused(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+    for link in (".cache", "out/public", "out"):
+        cwd, victim = tmp_path / link.replace("/", "-"), tmp_path / ("victim-" + link.replace("/", "-"))
+        cwd.mkdir()
+        victim.mkdir()
+        victim.chmod(0o755)
+        if link.startswith("out/"):
+            (cwd / "out").mkdir()
+            (cwd / link).symlink_to(victim)
+        else:
+            (cwd / link).symlink_to(victim)
+        result = subprocess.run([sys.executable, cli, "build", "--sample"], cwd=cwd, text=True, capture_output=True)
+        assert result.returncode != 0 and "refusing symlinked folder" in result.stderr, result.stdout + result.stderr
+        assert victim.stat().st_mode & 0o777 == 0o755
+        assert list(victim.iterdir()) == []
