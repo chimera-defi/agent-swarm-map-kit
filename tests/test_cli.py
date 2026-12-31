@@ -189,3 +189,16 @@ def test_bundle_refuses_symlinked_output_and_outside_files(tmp_path):
     (page / "index.html").symlink_to(victim / "secret.js")
     result = subprocess.run([sys.executable, cli, "bundle"], cwd=cwd, text=True, capture_output=True)
     assert result.returncode != 0 and "refusing symlinked asset" in result.stderr
+
+
+def test_bundle_escapes_case_insensitive_closing_tags(tmp_path):
+    import swarmmap
+    page = tmp_path / "page"
+    page.mkdir()
+    (page / "index.html").write_text('<link rel="stylesheet" href="a.css"><script src="a.js"></script></body>')
+    (page / "a.css").write_text("/* </STYLE> */")
+    (page / "a.js").write_text('var x = "</SCRIPT>";')
+    assert swarmmap.bundle(page) == 0
+    out = (page / "bundle.html").read_text()
+    assert "</STYLE" not in out and "</SCRIPT" not in out
+    assert "<\\/STYLE>" in out and "<\\/SCRIPT>" in out
