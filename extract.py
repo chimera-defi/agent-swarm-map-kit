@@ -850,7 +850,7 @@ def scan_cached(paths, name, version, scan, files):
     if folder and os.path.isdir(folder) and not os.path.islink(folder):
         with contextlib.suppress(OSError):
             os.chmod(folder, 0o700)
-    if os.path.isfile(cache_path) and not os.path.islink(cache_path):
+    if os.path.isfile(cache_path) and not os.path.islink(cache_path) and not os.path.islink(folder):
         with contextlib.suppress(OSError):
             os.chmod(cache_path, 0o600)
     try:
