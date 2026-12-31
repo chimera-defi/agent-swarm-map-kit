@@ -20,7 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     build = commands.add_parser("build")
-    build.add_argument("--from", dest="source", type=Path)
+    build.add_argument("--from", dest="source")
     build.add_argument("--sample", action="store_true", help="use the made-up sample logs")
     build.add_argument("--names", action="store_true", help="keep names in a local copy")
     commands.add_parser("open")
@@ -49,9 +49,10 @@ def main():
         # Sample logs only: none of this machine's sources are read.
         paths.update(codex_sessions="", codex_archived="", bus_db="", swarm=os.devnull, detect_sessions=False)
         os.environ.pop("TOKEN_STUDY_CSV", None)
-    source = args.source or Path(paths["claude_projects"])
-    if not args.sample and not source.expanduser().is_dir():
+    source = args.source if args.source is not None else paths["claude_projects"]
+    if not args.sample and not (source and Path(source).expanduser().is_dir()):
         parser.error("Claude projects directory missing. Use build --from DIR")
+    source = Path(source)
     for key, label in (("codex_sessions", "Codex"), ("bus_db", "Message bus"), ("swarm", "Job queue")):
         path = Path(paths[key])
         if not (paths[key] and (path.is_file() if key == "bus_db" else path.is_dir())):

@@ -157,3 +157,10 @@ def test_symlinked_page_and_design_assets_are_refused(tmp_path, monkeypatch):
     (design / "leak.css").symlink_to(victim)
     with pytest.raises(SystemExit):
         swarmmap._refuse_symlinked_assets()
+
+
+def test_empty_claude_projects_source_does_not_scan_cwd(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+    (tmp_path / "swarmmap.toml").write_text('[sources]\nclaude_projects = ""\n')
+    result = subprocess.run([sys.executable, cli, "build"], cwd=tmp_path, text=True, capture_output=True)
+    assert result.returncode == 2 and "Claude projects directory missing" in result.stderr
