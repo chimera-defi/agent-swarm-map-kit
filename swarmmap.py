@@ -137,7 +137,7 @@ def bundle(folder):
         path = _inside(folder, match.group(1))
         if path is None or not path.is_file():
             return ""
-        css = path.read_text(encoding="utf-8").replace("</style", "<\\/style")
+        css = re.sub(r"</(style)", lambda m: "<\\/" + m.group(1), path.read_text(encoding="utf-8"), flags=re.I)
         return "<style>\n" + css + "\n</style>"
 
     html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', style, html)
@@ -149,7 +149,7 @@ def bundle(folder):
             order.append(src)
     scripts = []
     for src in order:
-        code = _inside(folder, src).read_text(encoding="utf-8").replace("</script", "<\\/script")
+        code = re.sub(r"</(script)", lambda m: "<\\/" + m.group(1), _inside(folder, src).read_text(encoding="utf-8"), flags=re.I)
         scripts.append("<script>\n" + code + "\n</script>")
     html = re.sub(r'<script src="[^"]+"[^>]*></script>\n?', "", html)
     html = html.replace("</body>", "\n".join(scripts) + "\n</body>", 1)
