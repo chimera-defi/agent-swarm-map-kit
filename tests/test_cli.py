@@ -202,3 +202,39 @@ def test_bundle_escapes_case_insensitive_closing_tags(tmp_path):
     out = (page / "bundle.html").read_text()
     assert "</STYLE" not in out and "</SCRIPT" not in out
     assert "<\\/STYLE>" in out and "<\\/SCRIPT>" in out
+
+
+def test_failed_leak_check_leaves_no_public_output(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+    folder = tmp_path / "logs"
+    folder.mkdir()
+    (folder / "test.jsonl").write_text(json.dumps({
+        "type": "assistant", "timestamp": "2023-02-01T04:00:00Z", "cwd": "/tmp/orchard",
+        "message": {"role": "assistant", "content": "never publish this text"},
+    }))
+    config = """
+windows = [
+    {key="early", label="%s", first=2023-02-01, last=2023-02-02},
+    {key="late", label="Second", first=2023-02-03, last=2023-02-04}
+]
+[sources]
+claude_projects = "logs"
+[[teams]]
+key = "garden"
+label = "Garden"
+match = "orchard"
+[private]
+words = ["orchard"]
+"""
+    (tmp_path / "swarmmap.toml").write_text(config % "orchard First")
+    result = subprocess.run([sys.executable, cli, "build"], cwd=tmp_path, text=True, capture_output=True)
+    assert result.returncode == 1 and "orchard" not in result.stdout + result.stderr
+    assert not (tmp_path / "out/public").exists()
+    (tmp_path / "swarmmap.toml").write_text(config % "First")
+    assert subprocess.run([sys.executable, cli, "build"], cwd=tmp_path, text=True,
+                          capture_output=True).returncode == 0
+    with open(tmp_path / "out/public/data/work.js", "a", encoding="utf-8") as fh:
+        fh.write("\norchard\n")
+    result = subprocess.run([sys.executable, cli, "bundle"], cwd=tmp_path, text=True, capture_output=True)
+    assert result.returncode == 1 and "orchard" not in result.stdout + result.stderr
+    assert not (tmp_path / "out/public").exists()

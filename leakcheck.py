@@ -54,7 +54,7 @@ RULES = (
     ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
     ("ipv4", re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")),
     ("money", re.compile(r"[$€£¥]\s?\d|\b\d[\d,.]*\s?(?:USD|EUR|GBP|USDC|USDT)\b", re.I)),
-    ("private-key", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----")),
+    ("private-key", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")),
     ("bearer-token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/-]{16,}=*", re.I)),
 )
 
@@ -89,7 +89,7 @@ def _alt(text):
     def rep(match):
         code = match.group(1)
         return chr(int(code, 16)) if code.lower() not in ("000a", "000d") else match.group(0)
-    return re.sub(r"\\u([0-9a-fA-F]{4})", rep, text)
+    return re.sub(r"\\u([0-9a-fA-F]{4})", rep, text).replace("\\/", "/")
 
 
 def find(text):
