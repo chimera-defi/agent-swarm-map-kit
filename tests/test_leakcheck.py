@@ -89,6 +89,11 @@ def test_page_words_still_flag_data(monkeypatch):
     assert leakcheck.check_text('window.FLOW = {"label":"max"};') == ["username"]
 
 
+def test_pgp_key_blocks_and_escaped_slash_paths_are_caught():
+    assert leakcheck.check_text("-----BEGIN PGP PRIVATE KEY BLOCK-----") == ["private-key"]
+    assert leakcheck.check_text('{"cwd":"\\/home\\/alice\\/proj"}') == ["home-path"]
+
+
 def test_only_the_whole_shipped_line_is_exempt(monkeypatch):
     monkeypatch.setattr(leakcheck.getpass, "getuser", lambda: "max")
     line = next(s for s in leakcheck.shipped_text().splitlines() if "max-width" in s)
