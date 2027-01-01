@@ -11,6 +11,7 @@ import re
 import sqlite3
 import statistics
 import subprocess
+import urllib.parse
 from collections import Counter, defaultdict
 from functools import lru_cache
 
@@ -57,7 +58,7 @@ def safe_name(name, other="(other)"):
 
 
 def ro(db):
-    return sqlite3.connect("file:%s?mode=ro" % db, uri=True)
+    return sqlite3.connect("file:%s?mode=ro" % urllib.parse.quote(db or "", safe="/"), uri=True)
 
 
 def tip(repo, as_of):
@@ -133,6 +134,11 @@ def unusable_bucket(r, brief, log_path):
     return RAN
 
 
+def _slug(text):
+    """A job or lane name that cannot escape its folder: letters, digits, dot, dash, underscore."""
+    return text if re.fullmatch(r"[A-Za-z0-9._-]+", text or "") else ""
+
+
 def read_jobs(tries, telemetry, now, briefs=None, swarm=None):
     """{job: its attempts, oldest first}, each with what became of it, why it left nothing usable and its landing on record."""
     jobs, landed = defaultdict(list), set()
@@ -145,7 +151,7 @@ def read_jobs(tries, telemetry, now, briefs=None, swarm=None):
     for r in tries:
         fate = "" if r["usable"] else RAN if r["finished"] else CAUSES.get(r["fail_cause"], "Other")
         brief = find_brief(briefs or {}, r["job"], r["brief_id"])
-        log = os.path.join(out, "%s.%s.log" % (r["job"], r["lane"])) if out else ""
+        log = os.path.join(out, "%s.%s.log" % (_slug(r["job"]), _slug(r["lane"]))) if out else ""
         bucket = "" if r["usable"] else unusable_bucket(r, brief, log)
         jobs[r["base"]].append(dict(r, fate=fate, bucket=bucket, landed=r["brief_id"] in landed or r["job"] in landed))
     return jobs
@@ -215,7 +221,8 @@ def landed_check(jobs, briefs, home, as_of):
             continue
         last = left[-1]
         folders = [find_brief(briefs, last["job"], last["brief_id"]).get("cwd")]
-        folders += [os.path.join(home, place, last["repo"]) for place in PLACES if last["repo"]]
+        folders += [os.path.join(home, place, last["repo"]) for place in PLACES
+                    if last["repo"] and os.path.basename(last["repo"]) == last["repo"] and last["repo"] not in (".", "..")]
         for folder in filter(os.path.isdir, filter(None, folders)):
             if folder not in tips:
                 tips[folder] = tip(folder, as_of)
