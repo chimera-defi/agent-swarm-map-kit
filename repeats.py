@@ -8,6 +8,7 @@ import argparse
 import re
 import sqlite3
 import sys
+import urllib.parse
 
 import extract as ex
 import turns
@@ -54,7 +55,7 @@ def repeat_counts(rows, window=DAY):
 
 def bus_rows(bus_db, now):
     try:
-        conn = sqlite3.connect("file:%s?mode=ro" % (bus_db or "/dev/null"), uri=True)
+        conn = sqlite3.connect("file:%s?mode=ro" % urllib.parse.quote(bus_db or "/dev/null", safe="/"), uri=True)
         rows = conn.execute("select sender,recipient,summary,created_at from coordination_messages").fetchall()
         conn.close()
     except sqlite3.Error:
