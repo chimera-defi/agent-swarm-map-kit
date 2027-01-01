@@ -237,4 +237,4 @@ words = ["orchard"]
         fh.write("\norchard\n")
     result = subprocess.run([sys.executable, cli, "bundle"], cwd=tmp_path, text=True, capture_output=True)
     assert result.returncode == 1 and "orchard" not in result.stdout + result.stderr
-    assert not (tmp_path / "out/public/bundle.html").exists()
+    assert not (tmp_path / "out/public").exists()
