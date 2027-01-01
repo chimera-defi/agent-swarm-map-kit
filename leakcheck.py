@@ -24,7 +24,7 @@ def shipped_text():
         paths += [os.path.join(folder, name) for name in files if name.endswith(".css")]
     out = []
     for path in paths:
-        if os.path.isfile(path):
+        if os.path.isfile(path) and not os.path.islink(path):
             with open(path, encoding="utf-8") as fh:
                 out.append(fh.read())
     return "\n".join(out)
@@ -85,11 +85,26 @@ def identity_text(text, patterns):
 
 
 def _alt(text):
-    """\\uXXXX escapes decoded, except line breaks, so a private shape hidden behind an escape still hits."""
+    """\\uXXXX, \\u{...} and \\xHH escapes decoded, except line breaks, so a private shape hidden behind an escape still hits."""
     def rep(match):
         code = match.group(1)
         return chr(int(code, 16)) if code.lower() not in ("000a", "000d") else match.group(0)
-    return re.sub(r"\\u([0-9a-fA-F]{4})", rep, text).replace("\\/", "/")
+    text = re.sub(r"\\u([0-9a-fA-F]{4})", rep, text)
+
+    def rep_braced(match):
+        try:
+            char = chr(int(match.group(1), 16))
+        except ValueError:
+            return match.group(0)
+        return char if char not in "\n\r" else match.group(0)
+    text = re.sub(r"\\u\{([0-9a-fA-F]+)\}", rep_braced, text)
+
+    def rep_hex(match):
+        code = match.group(1)
+        char = chr(int(code, 16))
+        return char if code.lower() not in ("0a", "0d") else match.group(0)
+    text = re.sub(r"\\x([0-9a-fA-F]{2})", rep_hex, text)
+    return text.replace("\\/", "/")
 
 
 def find(text):
@@ -131,7 +146,13 @@ def check_replay(path):
 def iter_files(paths):
     for path in paths:
         if os.path.isdir(path):
-            for root, dirs, files in os.walk(path):
+            seen = set()
+            for root, dirs, files in os.walk(path, followlinks=True):
+                real = os.path.realpath(root)
+                if real in seen:
+                    dirs[:] = []
+                    continue
+                seen.add(real)
                 dirs.sort()
                 for name in sorted(files):
                     yield os.path.join(root, name)
