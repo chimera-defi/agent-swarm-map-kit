@@ -158,7 +158,7 @@ def bundle(folder):
     out.write_text(html, encoding="utf-8")
     result = leakcheck.main([str(out)])
     if result:
-        out.unlink(missing_ok=True)
+        shutil.rmtree(folder, ignore_errors=True)
     else:
         print(f"{out} written")
     return result
