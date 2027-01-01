@@ -85,6 +85,8 @@ def main():
             parser.error("No sessions with replies found")
         _refuse_symlinked_assets()
         result = public_page.build(out, source=temp, names=args.names)
+    if result:
+        shutil.rmtree(out, ignore_errors=True)
     if args.names:
         for root, dirs, files in os.walk(out):
             for name in dirs + files:
@@ -154,8 +156,12 @@ def bundle(folder):
     html = re.sub(r'<script src="[^"]+"[^>]*></script>\n?', "", html)
     html = html.replace("</body>", "\n".join(scripts) + "\n</body>", 1)
     out.write_text(html, encoding="utf-8")
-    print(f"{out} written")
-    return leakcheck.main([str(out)])
+    result = leakcheck.main([str(out)])
+    if result:
+        shutil.rmtree(folder, ignore_errors=True)
+    else:
+        print(f"{out} written")
+    return result
 
 
 if __name__ == "__main__":
