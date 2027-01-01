@@ -94,7 +94,7 @@ def _alt(text):
     def rep_braced(match):
         try:
             char = chr(int(match.group(1), 16))
-        except ValueError:
+        except (ValueError, OverflowError):
             return match.group(0)
         return char if char not in "\n\r" else match.group(0)
     text = re.sub(r"\\u\{([0-9a-fA-F]+)\}", rep_braced, text)
