@@ -80,7 +80,7 @@ def main():
             repos.PLACES.clear()  # in place: work.py holds the same list
         paths["claude_projects"] = str(source.expanduser().resolve())
         data, _, _ = flow.run(paths, temp, as_of=sample.AS_OF if args.sample else None,
-                              map_path=str(Path(temp) / "names.json"))
+                              map_path=str(Path(temp) / "names.json") if args.sample else None)
         if not data["total"]:
             parser.error("No sessions with replies found")
         _refuse_symlinked_assets()

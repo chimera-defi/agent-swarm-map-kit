@@ -98,3 +98,18 @@ def test_only_the_whole_shipped_line_is_exempt(monkeypatch):
     monkeypatch.setattr(leakcheck.getpass, "getuser", lambda: "max")
     line = next(s for s in leakcheck.shipped_text().splitlines() if "max-width" in s)
     assert leakcheck.find(f"  {line}  \n{line} by max") == [(2, "username")]
+
+
+def test_hex_braced_escapes_and_symlinked_folders_are_caught(tmp_path):
+    assert leakcheck.check_text("alice\\x40corp.example") == ["email"]
+    assert leakcheck.check_text("hid\\u{64}en") == ["name"]
+    secret = tmp_path / "secret"
+    secret.mkdir()
+    (secret / "leak.txt").write_text("alice@corp.example\n")
+    public = tmp_path / "public" / "data"
+    public.mkdir(parents=True)
+    (public / "link").symlink_to(secret)
+    out = io.StringIO()
+    with redirect_stdout(out):
+        code = leakcheck.main([str(tmp_path / "public")])
+    assert code == 1 and "link/leak.txt:1: email" in out.getvalue()

@@ -1,6 +1,7 @@
 import os
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -28,6 +29,42 @@ def test_private_build(tmp_path):
     local = run("build", "--from", "logs", "--names")
     assert local.returncode == 0 and "must not be published" in local.stdout
     assert "hidden-orchard" in (tmp_path / "out/local/data/data.js").read_text()
+
+
+def test_private_labels_are_stable_across_rebuilds(tmp_path):
+    cli = Path(__file__).resolve().parents[1] / "swarmmap.py"
+
+    def write(name, day):
+        folder = tmp_path / "logs" / ("-tmp-orchard-" + name)
+        folder.mkdir(parents=True)
+        records = [dict(type=role, timestamp=f"2023-02-{day}T12:00:0{i}Z", cwd="/tmp/orchard-" + name,
+                        sessionId=name + "-session", uuid=str(i), message=dict(role=role, content="x"))
+                   for i, role in enumerate(["user", "assistant"], 1)]
+        (folder / (name + "-session.jsonl")).write_text("\n".join(map(json.dumps, records)))
+
+    write("alpha", "01")
+    write("banana", "02")
+    (tmp_path / "swarmmap.toml").write_text("""
+[sources]
+claude_projects = "logs"
+[private]
+words = ["orchard-alpha", "orchard-banana"]
+""")
+    env = dict(os.environ, SWARM_MAP_NEUTRAL=str(tmp_path / "neutral.json"))
+
+    def build():
+        result = subprocess.run([sys.executable, cli, "build", "--names"], cwd=tmp_path, env=env, text=True,
+                                capture_output=True)
+        assert result.returncode == 0, result.stdout + result.stderr
+        text = (tmp_path / "out/local/data/flow.js").read_text()
+        labels = set(re.findall(r"research-\d+ · Feb 02", text))
+        assert len(labels) == 1
+        return labels.pop()
+
+    before = build()
+    (tmp_path / "logs/-tmp-orchard-alpha").rename(tmp_path / "alpha-away")
+    assert build() == before
+    assert (tmp_path / "neutral.json").is_file()
 
 
 def test_configured_build_and_leak_report(tmp_path):
