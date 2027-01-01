@@ -42,7 +42,7 @@ _HARNESS_PREFIX = ("<subagent_notification>", "<goal_context>", "<codex_delegati
 PRIVATE = [re.compile(pattern, re.I) for pattern in
            [re.escape(w) for w in config.SETTINGS["private"]["words"] if w] + config.SETTINGS["private"]["regexes"]]
 _RX_NAME = re.compile(r"[A-Za-z0-9_.\-]+")
-CACHE_VERSION = 14
+CACHE_VERSION = 15
 MIRROR_WINDOW = 900  # seconds between a mirrored crss bus row and its transcript turn
 SEND_WINDOW = 900  # seconds a transcript turn may follow its crss send
 SEND_EARLY = 5  # clock slack: how far a turn may precede its send
@@ -594,7 +594,7 @@ def _mirror_key(text):
     return _sha(text[:3000])
 
 
-def _full_path(path, cwd):
+def _full_path(path, cwd, home=None):
     if not path or "$" in path or "`" in path:
         return ""
     path = os.path.expanduser(path)
@@ -603,7 +603,7 @@ def _full_path(path, cwd):
             return ""
         path = os.path.join(cwd, path)
     path = os.path.normpath(path)
-    home = os.path.expanduser("~")
+    home = home or os.path.expanduser("~")
     roots = [r for r in (home, cwd) if r]
     real = os.path.realpath(path)
     if not any(os.path.realpath(r) == real or real.startswith(os.path.realpath(r) + os.sep) for r in roots):
@@ -611,23 +611,23 @@ def _full_path(path, cwd):
     return path
 
 
-def _note_heredoc_files(cmd, cwd, written):
+def _note_heredoc_files(cmd, cwd, written, home=None):
     """Remember what a heredoc wrote to a file, for a later `send --file`."""
     env = {}
     for m in re.finditer(r"""(?:^|[;&\s])([A-Za-z_]\w*)=(["']?)([^\s"';&|]+)\2""", cmd):
         env[m.group(1)] = _expand_vars(m.group(3), env)
     for line, body in _heredocs(cmd)[1]:
         m = re.search(r"""(?:(?<![<>&0-9])>(?!&)|\btee\s+(?:-a\s+)?)\s*(["']?)([^\s"';&|<>]+)\1""", line)
-        path = _full_path(_expand_vars(m.group(2), env), cwd) if m else ""
+        path = _full_path(_expand_vars(m.group(2), env), cwd, home) if m else ""
         if path:
             written[path] = body
 
 
-def _send_text(ev, cwd, written):
+def _send_text(ev, cwd, written, home=None):
     """The message a parsed send carried, or "" when it cannot be recovered."""
     if ev["kind"] == "text":
         return normalize_turn_text(ev["value"])
-    path = _full_path(ev["value"], cwd)
+    path = _full_path(ev["value"], cwd, home)
     if not path:
         return ""
     if path in written:
@@ -655,7 +655,7 @@ def _delivered(sends, result, script=False):
             not any(re.search(r"(?<![\w.-])%s(?![\w.-])" % re.escape(s[1]), ln) for ln in refused)]
 
 
-def scan_claude(path):
+def scan_claude(path, home=None):
     raw = read_all(path)
     if not raw:
         return None
@@ -672,8 +672,8 @@ def scan_claude(path):
     itemised = repl.logged(raw) if js is not None else ()  # their calls stand beside them as Bash and Write
 
     def note(path, text):
-        if _full_path(path, cwd):
-            written[_full_path(path, cwd)] = text
+        if _full_path(path, cwd, home):
+            written[_full_path(path, cwd, home)] = text
 
     turns = []
     last_ts = 0
@@ -701,7 +701,7 @@ def scan_claude(path):
                                     if isinstance(v, str) and v.strip():
                                         offered.add(_sha(normalize_turn_text(v)))
                         if block.get("name") == "Write":
-                            path, body = _full_path(inp.get("file_path"), cwd), inp.get("content")
+                            path, body = _full_path(inp.get("file_path"), cwd, home), inp.get("content")
                             if path and isinstance(body, str):
                                 written[path] = body
                         if block.get("name") == "Bash" and isinstance(inp.get("command"), str):
@@ -716,11 +716,11 @@ def scan_claude(path):
                             continue
                         for cmd in cmds:
                             if "<<" in cmd:
-                                _note_heredoc_files(cmd, cwd, written)
+                                _note_heredoc_files(cmd, cwd, written, home)
                             if "crss" not in cmd or "send" not in cmd:
                                 continue
                             for ev in parse_crss_sends(cmd):
-                                txt = _send_text(ev, cwd, written)
+                                txt = _send_text(ev, cwd, written, home)
                                 pending.setdefault(block.get("id"), [block["name"] == "REPL", []])[1].append(
                                     [began if o.get("isVirtual") and began else ts, ev["name"], _sha(txt) if txt else "", len(txt),
                                      _mirror_key(txt) if txt else ""])
@@ -909,12 +909,13 @@ def scan_cached(paths, name, version, scan, files):
     return {p: cache[p][1] for p in stamp if cache[p][1] is not None}, len(todo)
 
 
-def _scan(claude_root, path):
-    return scan_claude(path) if path.startswith(claude_root) else scan_codex(path)
+def _scan(path, claude_root, home=None):
+    return scan_claude(path, home) if path.startswith(claude_root) else scan_codex(path)
 
 
 def transcript_cache(paths, files):
-    out, read = scan_cached(paths, "transcripts", CACHE_VERSION, functools.partial(_scan, paths["claude_projects"]),
+    out, read = scan_cached(paths, "transcripts", CACHE_VERSION,
+                            functools.partial(_scan, claude_root=paths["claude_projects"], home=paths.get("home")),
                             [path for path, _sub in files])
     return out, len(files) - read, len(files)
 
