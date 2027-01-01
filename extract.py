@@ -18,6 +18,7 @@ import sqlite3
 import subprocess
 import tempfile
 import time
+import urllib.parse
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from multiprocessing import Pool
@@ -601,7 +602,13 @@ def _full_path(path, cwd):
         if not cwd:
             return ""
         path = os.path.join(cwd, path)
-    return os.path.normpath(path)
+    path = os.path.normpath(path)
+    home = os.path.expanduser("~")
+    roots = [r for r in (home, cwd) if r]
+    real = os.path.realpath(path)
+    if not any(os.path.realpath(r) == real or real.startswith(os.path.realpath(r) + os.sep) for r in roots):
+        return ""
+    return path
 
 
 def _note_heredoc_files(cmd, cwd, written):
@@ -946,7 +953,7 @@ def read_attempts(swarm, briefs, now):
     The queue marks a build usable for its commits and a review for its verdict, by a type it guesses from words in
     the brief. A build it took for a review is judged here by its commits."""
     try:
-        conn = sqlite3.connect("file:%s?mode=ro" % os.path.join(swarm, "telemetry.db"), uri=True)
+        conn = sqlite3.connect("file:%s?mode=ro" % urllib.parse.quote(os.path.join(swarm, "telemetry.db"), safe="/"), uri=True)
         conn.row_factory = sqlite3.Row
         rows = [dict(r) for r in conn.execute(
             "select job,brief_id,lane,model_key,repo,brief_type,caller,session_ids,started,ended,dur_s,fail_cause,base_sha,"
@@ -974,7 +981,7 @@ def source_swarm_jobs(swarm, book, briefs, tries):
     for r in tries:
         jobs[r["base"]].append(r)
     if tries:
-        conn = sqlite3.connect("file:%s?mode=ro" % os.path.join(swarm, "telemetry.db"), uri=True)
+        conn = sqlite3.connect("file:%s?mode=ro" % urllib.parse.quote(os.path.join(swarm, "telemetry.db"), safe="/"), uri=True)
         if {"brief_id", "repo"} <= {r[1] for r in conn.execute("pragma table_info(lands)")}:
             landed = dict(conn.execute("select brief_id,repo from lands where repo is not null"))
         conn.close()
@@ -1059,7 +1066,7 @@ def load_mirror_index(rows):
 def bus_rows(paths, now):
     """[(sender, recipient, time, summary)] of every bus message up to now; [] without a database."""
     try:
-        conn = sqlite3.connect("file:%s?mode=ro" % (paths.get("bus_db") or "/dev/null"), uri=True)
+        conn = sqlite3.connect("file:%s?mode=ro" % urllib.parse.quote(paths.get("bus_db") or "/dev/null", safe="/"), uri=True)
         rows = conn.execute("select sender,recipient,created_at,summary from coordination_messages").fetchall()
         conn.close()
     except sqlite3.Error:
